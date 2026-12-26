@@ -36,7 +36,8 @@ code { font: 500 .9em ui-monospace, Consolas, monospace; overflow-wrap: anywhere
 .bar.over::before { opacity: 1; }
 .bar a { color: inherit; text-decoration: none; }
 .bar a:hover { text-decoration: underline; }
-.name { font: 600 2rem/1 var(--name); margin-right: auto; }
+.name { display: flex; align-items: center; gap: .55rem; font: 600 2rem/1 var(--name); margin-right: auto; }
+.name img { width: 1.9rem; height: 1.9rem; image-rendering: pixelated; }
 .bar nav { display: flex; gap: clamp(1rem, 2.2vw, 2rem); font-weight: 500; }
 .bar nav a { padding: .5rem 0; white-space: nowrap; }
 .switch { background: none; border: 1px solid currentColor; border-radius: 10px; min-width: 52px; min-height: 40px; cursor: pointer; }
@@ -163,6 +164,7 @@ fieldset input:focus-visible + span { outline: 3px solid var(--accent); outline-
 select { min-height: 48px; padding: 0 .9rem; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; max-width: 16rem; }
 .ticket { background: var(--panel); padding: clamp(1.4rem, 3.4vw, 2.8rem); border-radius: 18px; }
 .ticket h3 { font-size: clamp(1.5rem, 2.6vw, 2.1rem); }
+.ticket .shader { float: right; width: clamp(4rem, 9vw, 6rem); height: auto; margin: 0 0 .8rem 1.2rem; border-radius: 12px; image-rendering: pixelated; }
 #ticket-note { margin-top: .6rem; color: var(--soft); }
 .ticket ol { padding-left: 1.4rem; margin: 1.2rem 0 1.7rem; }
 .ticket li { margin-bottom: .5rem; padding-left: .3rem; }

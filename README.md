@@ -1,4 +1,4 @@
-# FeatherLux
+<h1><img src="docs/assets/logo.svg" alt="FeatherLux" width="560"></h1>
 
 Soft light, airy haze and clear teal water for Minecraft, in one look for both editions.
 [Website](https://thirawat27.github.io/FeatherLux/) · [Downloads](https://github.com/thirawat27/FeatherLux/releases) · [Compatibility](docs/COMPATIBILITY.md) · [ภาษาไทย](#ภาษาไทย)

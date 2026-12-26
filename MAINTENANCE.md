@@ -8,7 +8,7 @@
 | `java/shaders/lib`, `java/shaders/program` | The shaders | Yes |
 | `java/shaders/*.fsh`, `*.vsh`, `world-1`, `world1`, `lib/palette.glsl` | Written by `build_java.py` | No |
 | `java/shaders/lib/compat.glsl` | Every difference between versions and loaders | Yes, and only here |
-| `bedrock/` | Written by `build_bedrock.py` and `build_textures.py` | No |
+| `bedrock/` | Written by `build_bedrock.py`, `build_textures.py` and `build_logo.py` | No |
 | `docs/` | The website | Yes; `showcase` comes from `build_showcase.py` |
 
 ## Tools
@@ -18,6 +18,7 @@
 | `python tools/build_java.py` | | Writes the program files, blocks and palette |
 | `python tools/build_bedrock.py` | | Writes light, sky, water, fog and biomes |
 | `python tools/build_textures.py [SHEET.png]` | numpy, pillow | Paints the Bedrock textures |
+| `python tools/build_logo.py` | numpy, pillow | Draws the logos of the website and both packs |
 | `python tools/verify_java.py` | | Options, menus, languages, blocks |
 | `python tools/verify_bedrock.py` | pillow | Links, ranges, versions, pictures |
 | `python tools/check_glsl.py` | moderngl | Compiles all programs in 14 variants without the game |

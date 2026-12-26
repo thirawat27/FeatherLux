@@ -428,28 +428,10 @@ def lights():
     save("magma", np.vstack(colours), glow=np.vstack(glows), rough=200)
 
 
-def icon():
-    """The pack picture: a low sun over still water, in the colours of the pack."""
-    palette = {k: rgb(v) for k, v in json.loads((ROOT / "palette/palette.json").read_text(encoding="utf-8")).items()}
-    y, x = np.mgrid[0:32, 0:32]
-    bands = [palette[k] for k in ("SKY_ZENITH_DAY", "SKY_VIOLET", "SKY_CORAL", "SUN_DAWN")]
-    place = np.clip(y / 21 * 3, 0, 2.99)
-    low = place.astype(int)
-    art = np.array(bands)[low] * (1 - (place - low))[..., None] + np.array(bands)[low + 1] * (place - low)[..., None]
-    sun = np.maximum(abs(x - 15.5), abs(y - 14.5)) + np.minimum(abs(x - 15.5), abs(y - 14.5)) * .45 < 7
-    art[sun] = palette["BLOCK_AMBER"] * .45 + 255 * .55
-    hills = y > 19 - 3 * np.sin(x / 5.2) - 1.5 * np.sin(x / 2.1 + 1)
-    art[hills & (y < 22)] = palette["NIGHT_AMBIENT"]
-    sea = y >= 22
-    art[sea] = (palette["WATER_SHORE"] * (1 - (y - 22) / 10)[..., None] + palette["WATER_DEEP"] * ((y - 22) / 10)[..., None])[sea]
-    art[sea & (abs(x - 15.5) < 6 - (y - 22) * .3) & (y % 3 != 2)] = palette["SUN_DAWN"]
-    Image.fromarray(art.clip(0, 255).astype(np.uint8)).resize((256, 256), Image.NEAREST).save(ROOT / "bedrock/pack_icon.png")
-
-
 def main():
     for old in BLOCKS.rglob("*.*"):
         old.unlink()
-    for paint in (stones, minerals, ores, woods, leaves, glass, lights, icon):
+    for paint in (stones, minerals, ores, woods, leaves, glass, lights):
         paint()
     print(len(made), "texture sets")
     if len(sys.argv) > 1:  # every block as a 3x3 wall, with its glow
