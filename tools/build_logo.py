@@ -3,8 +3,7 @@
 The feather stands alone, with nothing behind it:
 
   docs/assets/icon.svg     in few blocks, for browser tabs and next to the name on the website
-  docs/assets/shader.png   in more blocks, for the download section, the README and the Java pack
-  bedrock/pack_icon.png    the same picture, shown in the game's pack list
+  docs/assets/shader.png   in more blocks, for the download section, the README and the pack
 
 Run:  python tools/build_logo.py      (needs numpy and pillow)
 """
@@ -74,9 +73,7 @@ def write_svg(path, art):
 
 def main():
     write_svg(ASSETS / "icon.svg", centred(feather(**SMALL)))
-    fine = Image.fromarray(centred(feather(**LARGE)))
-    fine.resize((768, 768), Image.NEAREST).save(ASSETS / "shader.png", optimize=True)
-    fine.resize((256, 256), Image.NEAREST).save(ROOT / "bedrock/pack_icon.png", optimize=True)
+    Image.fromarray(centred(feather(**LARGE))).resize((768, 768), Image.NEAREST).save(ASSETS / "shader.png", optimize=True)
 
 
 if __name__ == "__main__":

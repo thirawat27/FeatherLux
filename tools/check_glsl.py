@@ -67,8 +67,12 @@ def main():
             key = tuple(sources)
             if key not in seen:
                 try:
-                    context.program(vertex_shader=sources[0], fragment_shader=sources[1]).release()
-                    seen[key] = True
+                    program = context.program(vertex_shader=sources[0], fragment_shader=sources[1])
+                    # From 1.21.11 on the game never sends this tint for chunks, so it would be 0 and hide the land.
+                    seen[key] = not ("#define FL_TERRAIN" in sources[1] and "colorModulator" in program)
+                    if not seen[key]:
+                        print(f"ERROR {label}: {name.as_posix()} reads colorModulator, which chunks do not get")
+                    program.release()
                 except moderngl.Error as problem:
                     seen[key] = False
                     print(f"ERROR {label}: {name.as_posix()}\n{str(problem).strip()[:1500]}")

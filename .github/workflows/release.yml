@@ -1,6 +1,6 @@
 name: Release
 
-# Pushing a tag such as v1.0.0 checks everything, builds the packs and publishes the release.
+# Pushing a tag such as v1.0.0 checks everything, builds the pack and publishes the release.
 # The website reads its version, notes and downloads from there.
 on:
   push:

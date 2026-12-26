@@ -22,21 +22,18 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libegl1 libgl1 libgles2 libgl1-mesa-dri libegl-mesa0
-          pip install moderngl==5.12.0 pillow
+          pip install moderngl==5.12.0
       - name: Options, menus, languages and blocks
-        run: |
-          python tools/verify_java.py
-          python tools/verify_bedrock.py
+        run: python tools/verify_java.py
       - name: Generated files are up to date
         run: |
           python tools/build_java.py
-          python tools/build_bedrock.py
           git diff --exit-code
       - name: Compile every shader
         run: python tools/check_glsl.py
       - name: Website scripts
         run: for file in docs/assets/*.js; do node --check --input-type=module < "$file"; done
-      - name: Build the packs
+      - name: Build the pack
         run: python tools/build_packs.py dist
       - uses: actions/upload-artifact@v7
         with:

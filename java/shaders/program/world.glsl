@@ -29,7 +29,7 @@ in vec4 at_tangent;
 
 uniform mat4 modelViewMatrix;
 uniform mat4 projectionMatrix;
-uniform mat4 textureMatrix;
+uniform mat4 textureMatrix = mat4(1.0);  // not sent for every draw
 uniform mat3 normalMatrix;
 
 uniform float viewWidth;

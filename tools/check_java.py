@@ -14,6 +14,8 @@ import sys
 import zipfile
 from pathlib import Path
 
+import build_packs
+
 ROOT = Path(__file__).resolve().parent.parent
 MINECRAFT = Path(os.environ["APPDATA"]) / ".minecraft"
 
@@ -83,10 +85,11 @@ def expand(changes):
 def check(class_path, output, changes, game_version="", iris=False):
     """Runs the checker once. game_version pretends to be another MC_VERSION, iris imitates that loader."""
     output.mkdir(parents=True, exist_ok=True)
+    build_packs.build(output)
     return subprocess.run(
         [os.environ.get("FL_JAVA", "java"), "-Xms64m", "-Xmx900m", "-XX:+UseSerialGC", "--enable-native-access=ALL-UNNAMED", f"-Dfl.version={game_version}",
          f"-Dfl.startup={'' if changes else startup_classes(class_path.split(os.pathsep)[-1])}",
-         f"-Dfl.iris={str(iris).lower()}",
+         f"-Dfl.iris={str(iris).lower()}", f"-Dfl.zip={output / build_packs.NAME}",
          "-cp", class_path, "ShaderCheck", str(ROOT / "java/shaders"), str(output / "shaders"), *expand(changes)],
         cwd=output, capture_output=True, text=True, encoding="utf-8", errors="replace")
 

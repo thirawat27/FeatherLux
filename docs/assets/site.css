@@ -158,7 +158,6 @@ fieldset input:focus-visible + span { outline: 3px solid var(--accent); outline-
 
 .picker { display: grid; grid-template-columns: minmax(16rem, 24rem) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: start; }
 .choices { display: grid; gap: 1.6rem; }
-.choices[data-edition="bedrock"] .java-only { display: none; }
 .choices fieldset label { margin: 0 .3rem .3rem 0; }
 .field { display: grid; }
 select { min-height: 48px; padding: 0 .9rem; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; max-width: 16rem; }

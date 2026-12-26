@@ -378,18 +378,10 @@ function rich(text) {
 }
 
 function showTicket() {
-  const form = $("choices"), java = form.elements.edition.value === "java", optifine = java && form.elements.loader.value === "optifine";
-  const version = form.elements.version.value, edition = VERSIONS.find(([v]) => v === version)[1];
-  form.dataset.edition = form.elements.edition.value;
-  const file = java ? "FeatherLux-Java.zip" : "FeatherLux-Bedrock.mcpack";
+  const file = "FeatherLux-Java.zip", fields = $("choices").elements, optifine = fields.loader.value === "optifine";
+  const version = fields.version.value, edition = VERSIONS.find(([v]) => v === version)[1];
   let title, note, steps;
-  if (!java) {
-    title = "Bedrock";
-    note = say("Needs Minecraft 1.21.120 or later on a device that can run Vibrant Visuals.", "ต้องใช้ Minecraft 1.21.120 ขึ้นไป บนเครื่องที่เปิด Vibrant Visuals ได้");
-    steps = [say("Open `FeatherLux-Bedrock.mcpack`. The game imports it.", "เปิดไฟล์ `FeatherLux-Bedrock.mcpack` เกมจะนำเข้าให้เอง"),
-      say("Go to Settings › Global Resources and activate FeatherLux.", "ไปที่ Settings › Global Resources แล้วเปิดใช้ FeatherLux"),
-      say("Go to Settings › Video and choose Vibrant Visuals.", "ไปที่ Settings › Video แล้วเลือก Vibrant Visuals")];
-  } else if (optifine && !edition) {
+  if (optifine && !edition) {
     title = say(`No OptiFine for ${version}`, `ไม่มี OptiFine สำหรับ ${version}`);
     note = say("OptiFine never came out for this version. Choose Iris instead; it uses the same FeatherLux file.", "OptiFine ไม่ได้ออกสำหรับรุ่นนี้ ให้เลือก Iris แทน ใช้ไฟล์ FeatherLux ไฟล์เดียวกัน");
     steps = [];
@@ -413,11 +405,11 @@ function showTicket() {
     return item;
   }));
 
-  // The newest release that carries this file; one edition may be updated without the other.
+  // The newest release that carries the file.
   const release = list().find((r) => r.assets.some((a) => a.name === file)), asset = release?.assets.find((a) => a.name === file);
   const button = $("ticket-button"), usable = steps.length > 0;
   button.hidden = !usable || (!asset && releases !== "failed");
-  button.textContent = say("Download ", "ดาวน์โหลด ") + (java ? "Java" : "Bedrock");
+  button.textContent = say("Download FeatherLux", "ดาวน์โหลด FeatherLux");
   button.href = asset ? asset.browser_download_url : `${RELEASES}/latest/download/${file}`;
   $("ticket-file").textContent = !usable || releases === null ? "" : asset ? `${file}, ${release.tag_name}, ${megabytes(asset.size)}`
     : releases === "failed" ? file : say("No file to download yet.", "ยังไม่มีไฟล์ให้ดาวน์โหลด");

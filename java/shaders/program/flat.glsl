@@ -24,7 +24,7 @@ uniform float viewHeight;
 
 uniform mat4 modelViewMatrix;
 uniform mat4 projectionMatrix;
-uniform mat4 textureMatrix;
+uniform mat4 textureMatrix = mat4(1.0);  // not sent for every draw
 
 #include "/lib/jitter.glsl"
 

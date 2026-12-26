@@ -19,9 +19,10 @@ vec3 chunkOrigin() { return chunkOffset; }
 #endif
 #endif
 
-// Tint the game sets per draw. Iris already multiplies it into vaColor.
+// Tint the game sets per draw. Iris already multiplies it into vaColor. Chunks never have one,
+// and from 1.21.11 on the game does not send it for them: it would stay 0 and hide the land.
 #ifdef FL_FRAGMENT
-#ifdef IS_IRIS
+#if defined IS_IRIS || defined FL_TERRAIN
 const vec4 colorModulator = vec4(1.0);
 #else
 uniform vec4 colorModulator;

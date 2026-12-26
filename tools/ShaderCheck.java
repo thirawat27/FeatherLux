@@ -119,6 +119,13 @@ public class ShaderCheck {
             int parsed = uniforms == null ? 0 : ((Object[]) field(uniforms.getClass(), "uniforms").get(uniforms)).length;
             System.out.println("UNIFORMS " + parsed + "/" + wanted + " parsed");
             if (parsed != wanted) fail("a custom uniform was refused");
+
+            // The game reads the zip, not the folder. A world it does not find there is drawn as the Overworld.
+            Constructor<?> open = Class.forName("net.optifine.shaders.ShaderPackZip").getConstructor(String.class, File.class);
+            Object zip = open.newInstance("FeatherLux", new File(System.getProperty("fl.zip")));
+            for (String world : new String[] {"/shaders/world-1", "/shaders/world1"}) {
+                if (!(Boolean) packType.getMethod("hasDirectory", String.class).invoke(zip, world)) fail("OptiFine does not find " + world + " in the zip");
+            }
         }
 
         String card = GL11.glGetString(GL11.GL_RENDERER) + " | GL " + GL11.glGetString(GL11.GL_VERSION);

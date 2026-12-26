@@ -3,8 +3,6 @@
 "Loader check" means that OptiFine's own shader loader read the pack and every program compiled and linked. It is not a test inside the game.
 **No version is marked as tested in the game yet.**
 
-## Java Edition
-
 | Minecraft | OptiFine | Iris | Loader check |
 |---|---|---|---|
 | 26.4, 26.4.1 | none | 1.12.5 | |
@@ -39,16 +37,3 @@ Open OptiFine bugs that a pack cannot fix, last checked on 26 December 2026:
 - [8144](https://github.com/sp614x/optifine/issues/8144), reported for 26.1: Render layers set by a pack are ignored.
 - [8145](https://github.com/sp614x/optifine/issues/8145), reported for 26.1: Packs are not told about blindness.
 - [8146](https://github.com/sp614x/optifine/issues/8146), reported for 26.1: End portals are not recognised by packs.
-
-## Bedrock Edition
-
-| | |
-|---|---|
-| Minecraft | 1.21.120 or later |
-| Graphics | Vibrant Visuals on a device that offers it. Elsewhere only the block textures show. |
-| Checked | Every setting against Microsoft's documentation and the files of 1.21.120 and 1.26.70. Not yet loaded by the game. |
-
-- The pack styles the 87 biomes of 1.21.120. Biomes that came later keep the game's own look.
-- Coloured torchlight on surrounding blocks needs 26.10 or later; before that only the point light itself has colour.
-- Another pack that changes the same biomes wins if it is higher in the list.
-- Bedrock does not let packs change bloom, exposure, stars or moving leaves.
