@@ -26,6 +26,10 @@ jobs:
       url: ${{ steps.site.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      # Browsers keep files for ten minutes. New addresses make a new page load its new style and scripts.
+      - run: |
+          sed -i -E "s#(assets/[a-z]+\.(css|js|svg|png))\"#\1?v=${GITHUB_SHA::7}\"#g" docs/index.html
+          sed -i -E "s#(from \"\./[a-z]+\.js)\"#\1?v=${GITHUB_SHA::7}\"#" docs/assets/*.js
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
