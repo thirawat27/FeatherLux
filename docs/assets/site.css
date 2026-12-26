@@ -221,3 +221,8 @@ footer a { color: #fff; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Very narrow screens: the first button on the page already leads to the download. */
+@media (max-width: 319px) {
+  .bar nav { display: none; }
+}
