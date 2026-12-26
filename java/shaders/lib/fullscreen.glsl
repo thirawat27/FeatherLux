@@ -1,0 +1,13 @@
+// FeatherLux - vertex stage shared by every full-screen pass.
+in vec3 vaPosition;
+in vec2 vaUV0;
+
+uniform mat4 modelViewMatrix;
+uniform mat4 projectionMatrix;
+
+out vec2 vUV;
+
+void main() {
+    vUV = vaUV0;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(vaPosition, 1.0);
+}

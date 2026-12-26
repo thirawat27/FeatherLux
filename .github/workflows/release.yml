@@ -1,0 +1,37 @@
+name: Release
+
+# Pushing a tag such as v1.0.0 checks everything, builds the packs and publishes the release.
+# The website reads its version, notes and downloads from there.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+
+  publish:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python tools/release_notes.py "$TAG" > notes.md
+      - run: python tools/build_packs.py dist
+      - name: Publish
+        run: |
+          kind=""
+          # v1.0.0-beta is a preview; the website keeps offering the last full release.
+          case "$TAG" in *-*) kind="--prerelease" ;; esac
+          gh release create "$TAG" dist/* --verify-tag --title "FeatherLux $TAG" --notes-file notes.md $kind

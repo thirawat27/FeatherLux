@@ -1,0 +1,71 @@
+{
+  "format_version": "1.21.80",
+  "minecraft:lighting_settings": {
+    "description": {
+      "identifier": "featherlux:warped_forest_lighting"
+    },
+    "directional_lights": {
+      "orbital": {
+        "sun": {
+          "illuminance": {
+            "0.000": 100.0,
+            "1.000": 100.0
+          },
+          "color": {
+            "0.000": [
+              121,
+              164,
+              125
+            ],
+            "1.000": [
+              121,
+              164,
+              125
+            ]
+          }
+        },
+        "moon": {
+          "illuminance": {
+            "0.000": 100.0,
+            "1.000": 100.0
+          },
+          "color": {
+            "0.000": [
+              121,
+              164,
+              125
+            ],
+            "1.000": [
+              121,
+              164,
+              125
+            ]
+          }
+        },
+        "orbital_offset_degrees": 30.0
+      },
+      "flash": {
+        "illuminance": 6.0,
+        "color": [
+          158,
+          144,
+          193
+        ]
+      }
+    },
+    "emissive": {
+      "desaturation": 0.05
+    },
+    "ambient": {
+      "illuminance": 0.55,
+      "color": [
+        109,
+        163,
+        128
+      ]
+    },
+    "sky": {
+      "intensity": 1.0
+    }
+  }
+}

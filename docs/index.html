@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en" data-time="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FeatherLux – Minecraft shaders</title>
+<meta name="description" content="Free Minecraft shaders with soft light, real shadows in every dimension and one wind for the whole world. For Java (Iris, OptiFine) and Bedrock (Vibrant Visuals).">
+<meta property="og:title" content="FeatherLux">
+<meta property="og:description" content="Free Minecraft shaders for Java (Iris, OptiFine) and Bedrock (Vibrant Visuals).">
+<meta property="og:image" content="https://thirawat27.github.io/FeatherLux/showcase/hour-6.webp">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400..800&family=Noto+Sans+Thai:wght@400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Handjet:wght@600&text=FeatherLux&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script type="module" src="assets/site.js"></script>
+</head>
+<body>
+<a class="skip" href="#download"><span lang="en">Skip to download</span><span lang="th">ข้ามไปที่ดาวน์โหลด</span></a>
+
+<header class="bar" id="bar">
+  <a class="name" href="#top">FeatherLux</a>
+  <nav aria-label="Main">
+    <a href="#journey"><span lang="en">Explore</span><span lang="th">สำรวจ</span></a>
+    <a href="#effects"><span lang="en">Effects</span><span lang="th">เอฟเฟกต์</span></a>
+    <a href="#profiles"><span lang="en">Profiles</span><span lang="th">โปรไฟล์</span></a>
+    <a href="#download"><span lang="en">Download</span><span lang="th">ดาวน์โหลด</span></a>
+  </nav>
+  <button class="switch" type="button" id="language" lang="th" aria-label="เปลี่ยนเป็นภาษาไทย">ไทย</button>
+</header>
+
+<main id="top">
+  <!-- ======================================================== a day at the coast -->
+  <section class="hero scene" id="hero" aria-labelledby="title">
+    <canvas id="hero-canvas" aria-hidden="true"></canvas>
+    <img class="plain" id="hero-plain" src="showcase/hour-3.webp" alt="" width="1600" height="900">
+    <h1 id="title">FeatherLux</h1>
+    <div class="hero-foot">
+      <div class="hero-text">
+        <p class="lead">
+          <span lang="en">Soft, living light for Minecraft Java and Bedrock.</span>
+          <span lang="th">แสงนุ่มที่มีชีวิต สำหรับ Minecraft ทั้ง Java และ Bedrock</span>
+        </p>
+        <p class="actions">
+          <a class="button" href="#download"><span lang="en">Get FeatherLux</span><span lang="th">รับ FeatherLux</span></a>
+          <span class="hint gl-only"><span lang="en">Click the land to place a torch</span><span lang="th">คลิกบนพื้นเพื่อวางคบเพลิง</span></span>
+        </p>
+      </div>
+      <div class="sky-dial" id="dial">
+        <svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 19 Q50 -17 100 19" vector-effect="non-scaling-stroke"/></svg>
+        <span class="sun" id="sun" aria-hidden="true"></span>
+        <input type="range" id="hour" min="0" max="8" step="0.01" value="3" aria-label="Time of day" data-th="เวลาของวัน">
+      </div>
+      <div class="clock">
+        <output id="hour-name" for="hour"></output>
+        <button type="button" class="quiet" id="play" aria-pressed="false"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================== the way down -->
+  <section class="journey scene" id="journey" aria-label="Places">
+    <div class="stage"><canvas id="journey-canvas" aria-hidden="true"></canvas></div>
+    <div class="stops">
+      <p class="coords" id="coords" aria-hidden="true"></p>
+      <article>
+        <img class="plain" loading="lazy" decoding="async" src="showcase/forest.webp" width="1600" height="900" alt="Low sun between tall trees, with visible shafts of light">
+        <div class="sign">
+          <h2><span lang="en">Light you can walk through</span><span lang="th">แสงที่เดินผ่านได้</span></h2>
+          <p><span lang="en">Morning mist catches the sun between the trunks. The shafts come from the real shadows of the trees, so they move when the sun does.</span><span lang="th">หมอกเช้ารับแสงแดดที่ลอดระหว่างต้นไม้ ลำแสงเกิดจากเงาจริงของต้นไม้ จึงขยับตามดวงอาทิตย์</span></p>
+        </div>
+      </article>
+      <article>
+        <img class="plain" loading="lazy" decoding="async" src="showcase/canyon.webp" width="1600" height="900" alt="Banded clay towers in evening light">
+        <div class="sign">
+          <h2><span lang="en">An evening that takes its time</span><span lang="th">ยามเย็นที่ไม่รีบจบ</span></h2>
+          <p><span lang="en">The sun warms, shadows stretch across the sand and the sky turns from blue through coral to violet.</span><span lang="th">แดดอุ่นขึ้น เงาทอดยาวบนพื้นทราย ท้องฟ้าไล่จากฟ้าเป็นส้มอมชมพูแล้วเป็นม่วง</span></p>
+        </div>
+      </article>
+      <article>
+        <img class="plain" loading="lazy" decoding="async" src="showcase/snow.webp" width="1600" height="900" alt="Aurora above a snowy valley with a lit cabin">
+        <div class="sign">
+          <h2><span lang="en">Aurora, only where it is cold</span><span lang="th">แสงเหนือ เฉพาะที่หนาวจริง</span></h2>
+          <p><span lang="en">Walk into a frozen biome at night and green curtains rise over the peaks. Leave, and they fade behind you.</span><span lang="th">เดินเข้าไบโอมน้ำแข็งตอนกลางคืน ม่านแสงเขียวจะค่อยๆ ขึ้นเหนือยอดเขา พอเดินออกก็จางหายไป</span></p>
+        </div>
+      </article>
+      <article>
+        <img class="plain" loading="lazy" decoding="async" src="showcase/ores.webp" width="1600" height="900" alt="Glowing ores colouring a dark cave">
+        <div class="sign">
+          <h2><span lang="en">Ores light the cave</span><span lang="th">แร่ส่องถ้ำ</span></h2>
+          <p><span lang="en">Each ore glows in its own colour and spills it over the rock around it. Diamonds are easier to love when they paint the floor.</span><span lang="th">แร่แต่ละชนิดเรืองแสงสีของตัวเอง และสาดสีนั้นลงบนหินรอบข้าง</span></p>
+        </div>
+      </article>
+      <article>
+        <img class="plain" loading="lazy" decoding="async" src="showcase/crimson.webp" width="1600" height="900" alt="Lava falls and huge fungi in orange haze">
+        <div class="sign">
+          <h2><span lang="en">The Nether, lit from below</span><span lang="th">Nether ที่สว่างจากด้านล่าง</span></h2>
+          <p><span lang="en">There is no sun down here, so the lava does the work. Its light climbs the slopes and fades into copper smoke.</span><span lang="th">ที่นี่ไม่มีดวงอาทิตย์ ลาวาจึงทำหน้าที่แทน แสงไล่ขึ้นตามเนินแล้วจางไปในควันสีทองแดง</span></p>
+        </div>
+      </article>
+      <article>
+        <img class="plain" loading="lazy" decoding="async" src="showcase/warped.webp" width="1600" height="900" alt="Lava lake in teal haze">
+        <div class="sign">
+          <h2><span lang="en">Every biome has its own air</span><span lang="th">ทุกไบโอมมีอากาศของตัวเอง</span></h2>
+          <p><span lang="en">Cross from crimson to warped and the haze turns teal around you. Soul sand valleys and basalt deltas have theirs too.</span><span lang="th">ข้ามจาก Crimson ไป Warped แล้วหมอกรอบตัวจะเปลี่ยนเป็นเขียวน้ำทะเล ส่วน Soul Sand Valley และ Basalt Deltas ก็มีสีของตัวเอง</span></p>
+        </div>
+      </article>
+      <article>
+        <img class="plain" loading="lazy" decoding="async" src="showcase/end.webp" width="1600" height="900" alt="Black hole above end stone and obsidian pillars">
+        <div class="sign">
+          <h2><span lang="en">Shadows cast by a black hole</span><span lang="th">เงาที่ทอดจากหลุมดำ</span></h2>
+          <p><span lang="en">In the End a black hole hangs low over the islands, and every pillar throws a long shadow away from it.</span><span lang="th">ใน The End มีหลุมดำลอยต่ำเหนือเกาะ เสาทุกต้นจึงทอดเงายาวออกจากมัน</span></p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ======================================================== the End, live -->
+  <section class="hole scene" id="hole" aria-labelledby="hole-title">
+    <canvas id="hole-canvas" tabindex="0" role="img" aria-label="The End sky with its black hole, drawn live. Drag or use the arrow keys to look around."></canvas>
+    <img class="plain" loading="lazy" decoding="async" src="showcase/end.webp" alt="" width="1600" height="900">
+    <div class="sign">
+      <h2 id="hole-title"><span class="gl-only"><span lang="en">This one is live</span><span lang="th">อันนี้ของจริง สดๆ</span></span><span class="still-only"><span lang="en">A sky that bends light</span><span lang="th">ท้องฟ้าที่ดัดแสง</span></span></h2>
+      <p class="still-only"><span lang="en">Your browser cannot run WebGL 2, so this is a picture. With it, you could look around the End here.</span><span lang="th">เบราว์เซอร์นี้ใช้ WebGL 2 ไม่ได้ จึงแสดงเป็นภาพนิ่ง ถ้าใช้ได้ จะมองไปรอบๆ The End ได้ตรงนี้</span></p>
+      <p class="gl-only"><span lang="en">You are looking at the pack's own End shader, running in your browser right now. It follows each ray of light as it bends around the hole. Drag to look around.</span><span lang="th">นี่คือเชด&#8288;เด&#8288;อร์ The End ตัวเดียวกับในแพ็ก กำลังทำงานอยู่ในเบราว์เซอร์ของคุณ มันไล่ตามแสงแต่ละเส้นที่โค้งรอบหลุมดำ ลากเพื่อมองไปรอบๆ</span></p>
+      <label class="zoom gl-only"><span lang="en">Move closer</span><span lang="th">เข้าไปใกล้</span>
+        <input type="range" id="zoom" min="0" max="1" step="0.01" value="0"></label>
+    </div>
+  </section>
+
+  <!-- ======================================================== effects -->
+  <section class="effects scene" id="effects" aria-labelledby="effects-title">
+    <div class="frame" id="topic-pictures"></div>
+    <div class="board">
+      <div>
+        <h2 id="effects-title"><span lang="en">Turn on what you like</span><span lang="th">เปิดเฉพาะที่ชอบ</span></h2>
+        <p class="intro"><span lang="en">Every effect has its own switch in the shader menu, in English and Thai.</span><span lang="th">เอฟเฟกต์ทุกอย่างมีสวิตช์ของตัวเองในเมนูเชด&#8288;เด&#8288;อร์ ทั้งภาษาอังกฤษและภาษาไทย</span></p>
+        <div class="topics" role="tablist" aria-label="Effects" id="topics"></div>
+      </div>
+      <div class="topic" role="tabpanel" id="topic" tabindex="0">
+        <p id="topic-text"></p>
+        <ul class="chips" id="topic-options"></ul>
+        <button type="button" class="quiet" id="listen" hidden></button>
+        <p class="origin"><span lang="en">Drawn in our test scenes, not inside the game.</span><span lang="th">ภาพจากฉากทดสอบของเรา ไม่ใช่ภาพจากในเกม</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================== profiles -->
+  <section class="page" id="profiles" aria-labelledby="profiles-title">
+    <h2 id="profiles-title"><span lang="en">See what each profile gives you</span><span lang="th">ดูว่าแต่ละโปรไฟล์ให้อะไร</span></h2>
+    <p class="intro"><span lang="en">Same place, same minute. Pick two profiles and drag the line.</span><span lang="th">ที่เดียวกัน นาทีเดียวกัน เลือกสองโปรไฟล์แล้วลากเส้นเพื่อเทียบ</span></p>
+    <div class="compare" id="compare">
+      <img id="left-picture" loading="lazy" decoding="async" src="showcase/profile-potato.webp" width="1600" height="900" alt="">
+      <img id="right-picture" loading="lazy" decoding="async" src="showcase/profile-ultra.webp" width="1600" height="900" alt="">
+      <span class="line" aria-hidden="true"></span>
+      <input type="range" id="split" min="0" max="100" step="0.1" value="50" aria-label="Position of the dividing line" data-th="ตำแหน่งเส้นแบ่ง">
+    </div>
+    <div class="sides">
+      <fieldset id="left-side"><legend><span lang="en">Left</span><span lang="th">ซ้าย</span></legend></fieldset>
+      <fieldset id="right-side"><legend><span lang="en">Right</span><span lang="th">ขวา</span></legend></fieldset>
+    </div>
+  </section>
+
+  <!-- ======================================================== download -->
+  <section class="page" id="download" aria-labelledby="download-title">
+    <h2 id="download-title"><span lang="en">Get it running</span><span lang="th">ติดตั้งให้พร้อมเล่น</span></h2>
+    <p class="intro" id="release-status" role="status"></p>
+    <div class="picker">
+      <form class="choices" id="choices">
+        <fieldset><legend><span lang="en">I play</span><span lang="th">ฉันเล่น</span></legend>
+          <label><input type="radio" name="edition" value="java" checked><span>Java Edition</span></label>
+          <label><input type="radio" name="edition" value="bedrock"><span>Bedrock Edition</span></label></fieldset>
+        <fieldset class="java-only"><legend><span lang="en">Shader loader</span><span lang="th">ตัวโหลดเชด&#8288;เด&#8288;อร์</span></legend>
+          <label><input type="radio" name="loader" value="iris" checked><span>Iris</span></label>
+          <label><input type="radio" name="loader" value="optifine"><span>OptiFine</span></label></fieldset>
+        <label class="java-only field"><span class="legend"><span lang="en">Minecraft version</span><span lang="th">รุ่นของ Minecraft</span></span>
+          <select name="version" id="version"></select></label>
+      </form>
+      <div class="ticket" aria-live="polite">
+        <h3 id="ticket-title"></h3>
+        <p id="ticket-note"></p>
+        <ol id="ticket-steps"></ol>
+        <a class="button" id="ticket-button" hidden></a>
+        <p class="file" id="ticket-file"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================== releases -->
+  <section class="page" id="releases" aria-labelledby="releases-title">
+    <h2 id="releases-title"><span lang="en">What's new</span><span lang="th">มีอะไรใหม่</span></h2>
+    <div id="notes"></div>
+    <p><a href="https://github.com/thirawat27/FeatherLux/releases"><span lang="en">All versions on GitHub</span><span lang="th">ดูทุกรุ่นบน GitHub</span></a></p>
+  </section>
+</main>
+
+<footer class="scene">
+  <img src="showcase/coast.webp" loading="lazy" decoding="async" width="1600" height="900" alt="">
+  <div>
+  <p><span lang="en">The pictures on this page are drawn by the pack's own shaders in our test scenes. They are not in-game screenshots; your world and settings will look different.</span><span lang="th">ภาพในหน้านี้วาดด้วยเชด&#8288;เด&#8288;อร์ของแพ็กในฉากทดสอบของเรา ไม่ใช่ภาพจับหน้าจอจากในเกม ของจริงจะต่างไปตามโลกและการตั้งค่าของคุณ</span></p>
+  <p><span lang="en">Free software under the GPL-3.0 licence.</span><span lang="th">ซอฟต์แวร์เสรีภายใต้สัญญาอนุญาต GPL-3.0</span>
+    <a href="https://github.com/thirawat27/FeatherLux"><span lang="en">Source code</span><span lang="th">ซอร์สโค้ด</span></a>,
+    <a href="https://github.com/thirawat27/FeatherLux/issues"><span lang="en">report a problem</span><span lang="th">แจ้งปัญหา</span></a></p>
+  <p><span lang="en">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</span><span lang="th">ไม่ใช่ผลิตภัณฑ์ทางการของ Minecraft ไม่ได้รับการรับรองจากหรือเกี่ยวข้องกับ Mojang หรือ Microsoft</span></p>
+  </div>
+</footer>
+</body>
+</html>

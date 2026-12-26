@@ -1,0 +1,45 @@
+{
+  "format_version": "1.21.120",
+  "minecraft:local_light_settings": {
+    "minecraft:torch": {
+      "light_color": "#FFB45E",
+      "light_type": "point_light"
+    },
+    "minecraft:lantern": {
+      "light_color": "#FFB45E",
+      "light_type": "point_light"
+    },
+    "minecraft:candle": {
+      "light_color": "#FFB45E",
+      "light_type": "point_light"
+    },
+    "minecraft:soul_torch": {
+      "light_color": "#6FD6DC",
+      "light_type": "point_light"
+    },
+    "minecraft:soul_lantern": {
+      "light_color": "#6FD6DC",
+      "light_type": "point_light"
+    },
+    "minecraft:redstone_torch": {
+      "light_color": "#FF6A48",
+      "light_type": "point_light"
+    },
+    "minecraft:end_rod": {
+      "light_color": "#F3E9FF",
+      "light_type": "point_light"
+    },
+    "minecraft:sea_pickle": {
+      "light_color": "#BFF0DC",
+      "light_type": "point_light"
+    },
+    "minecraft:copper_torch": {
+      "light_color": "#A9E3B0",
+      "light_type": "point_light"
+    },
+    "minecraft:copper_lantern": {
+      "light_color": "#A9E3B0",
+      "light_type": "point_light"
+    }
+  }
+}
