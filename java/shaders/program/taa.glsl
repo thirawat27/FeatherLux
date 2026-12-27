@@ -73,6 +73,7 @@ void main() {
         vec3 c = calm(max(textureLod(colortex0, uv, 0.0).rgb, vec3(0.0)));
         sum += c;
         squares += c * c;
+        if ((cell & 1) == 1) continue; // the four corners are enough to find an edge
         float d = textureLod(depthtex0, uv, 0.0).r;
         if (d < depth) { depth = d; nearest = uv; }
     }

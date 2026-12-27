@@ -4,7 +4,11 @@ Run:  python tools/verify_java.py
 """
 import json
 import re
+import tempfile
+import zipfile
 from pathlib import Path
+
+import build_packs
 
 ROOT = Path(__file__).resolve().parent.parent
 SHADERS = ROOT / "java/shaders"
@@ -21,13 +25,19 @@ def properties(path):
     return dict(line.split("=", 1) for line in lines if "=" in line and not line.startswith("#"))
 
 
+def read_options(settings):
+    """name -> (default, allowed values)"""
+    found = {}
+    for off, name, value, note in re.findall(r"^(//)?#define ([A-Z]\w+)(?: ([\d.]+))? // (.+)$", settings, re.M):
+        allowed = re.search(r"\[(.+)\]", note)
+        found[name] = (value or ("false" if off else "true"), allowed[1].split() if allowed else ["true", "false"])
+    for name, value, note in re.findall(r"^const \w+ (\w+) = ([\d.]+); // .*\[(.+)\]$", settings, re.M):
+        found[name] = (value, note.split())
+    return found
+
+
 settings = (SHADERS / "lib/settings.glsl").read_text(encoding="utf-8")
-options = {}  # name -> (default, allowed values)
-for off, name, value, note in re.findall(r"^(//)?#define ([A-Z]\w+)(?: ([\d.]+))? // (.+)$", settings, re.M):
-    allowed = re.search(r"\[(.+)\]", note)
-    options[name] = (value or ("false" if off else "true"), allowed[1].split() if allowed else ["true", "false"])
-for name, value, note in re.findall(r"^const \w+ (\w+) = ([\d.]+); // .*\[(.+)\]$", settings, re.M):
-    options[name] = (value, note.split())
+options = read_options(settings)
 
 for name, (default, allowed) in options.items():
     check(default in allowed, f"default of {name} is not in its list")
@@ -50,12 +60,14 @@ for word in pack["sliders"].split():
 profiles = {k[8:]: v.split() for k, v in pack.items() if k.startswith("profile.")}
 check(list(profiles) == ["POTATO", "LOW", "MEDIUM", "HIGH", "ULTRA"], "profile list changed")
 names = None
+wanted_values = {}
 for profile, words in profiles.items():
     values = {}
     for word in words:
         name, _, value = word.partition("=")
         values[name.lstrip("!")] = value or ("false" if word.startswith("!") else "true")
     names = names or list(values)
+    wanted_values[profile] = values
     check(list(values) == names, f"profile {profile} sets other options than the first")
     for name, value in values.items():
         check(name in options and value in options[name][1], f"profile {profile}: {name}={value} is not allowed")
@@ -89,6 +101,29 @@ for path in SHADERS.rglob("*"):
 for path in list(SHADERS.glob("lib/*")) + list(SHADERS.glob("program/*")):
     for target in re.findall(r'#include "(.+)"', path.read_text(encoding="utf-8")):
         check((SHADERS / target.lstrip("/")).exists(), f"{path.name} includes missing {target}")
+
+# Naming the second shadow map makes OptiFine keep and copy it, so only lib/shadow.glsl may, inside its #ifdef.
+for path in list(SHADERS.glob("lib/*")) + list(SHADERS.glob("program/*")):
+    text = path.read_text(encoding="utf-8")
+    if path.name == "shadow.glsl" and path.parent.name == "lib":
+        text = re.sub(r"(?s)#ifdef COLORED_SHADOWS\n.*?#(?:else|endif)", "", text)
+    check(not re.search(r"(?m)^[^/\n]*\bshadowtex1\b", text), f"{path.name} reads shadowtex1 without COLORED_SHADOWS")
+
+# Each zip starts with its own profile; apart from that they are the same.
+with tempfile.TemporaryDirectory() as folder:
+    contents = {}
+    for name in build_packs.PACKS:
+        build_packs.build(Path(folder), name)
+        with zipfile.ZipFile(Path(folder) / name) as archive:
+            contents[name] = {n: archive.read(n) for n in archive.namelist()}
+full = contents[build_packs.NAME]
+check(full[build_packs.SETTINGS].decode() == settings, "the main zip does not hold the settings of the source")
+for name, files in contents.items():
+    start = read_options(files[build_packs.SETTINGS].decode())
+    wanted_start = {n: (wanted_values[build_packs.PACKS[name]].get(n, default), allowed) for n, (default, allowed) in options.items()}
+    check(start == wanted_start, f"{name} does not start with profile {build_packs.PACKS[name]}")
+    check(files.keys() == full.keys(), f"{name} holds other files than the main zip")
+    check(all(files[n] == full[n] for n in full if n != build_packs.SETTINGS), f"{name} differs from the main zip in more than its settings")
 
 for text in problems:
     print("PROBLEM", text)

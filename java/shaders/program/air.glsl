@@ -6,6 +6,7 @@
 #include "/lib/common.glsl"
 
 #ifdef FL_VERTEX
+#define FL_SEND_LIGHT
 #include "/lib/fullscreen.glsl"
 #endif
 
@@ -26,6 +27,7 @@ uniform float viewHeight;
 
 #include "/lib/noise.glsl"
 #include "/lib/environment.glsl"
+#include "/lib/screenlight.glsl"
 #include "/lib/space.glsl"
 #include "/lib/clouds.glsl"
 #include "/lib/fog.glsl"
@@ -37,7 +39,7 @@ void main() {
     // Behind stained glass the air belongs to the view beyond the pane.
     if (texture(colortex2, vUV).a < 0.5) depth = texture(depthtex1, vUV).r;
     vec3 scene = sceneFromView(viewFromScreen(vUV, depth));
-    Environment env = getEnvironment();
+    Environment env = sentEnvironment();
     colour = applyAir(colour, scene, flIsSky(depth), env);
 
 #if defined FL_SHADOWS && defined VOLUMETRIC_LIGHT

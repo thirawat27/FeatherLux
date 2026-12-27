@@ -6,6 +6,7 @@
 #include "/lib/common.glsl"
 
 #ifdef FL_VERTEX
+#define FL_SEND_LIGHT
 #include "/lib/fullscreen.glsl"
 #endif
 
@@ -20,6 +21,7 @@ uniform sampler2D depthtex0;
 
 #include "/lib/noise.glsl"
 #include "/lib/environment.glsl"
+#include "/lib/screenlight.glsl"
 #include "/lib/space.glsl"
 #include "/lib/jitter.glsl"
 #include "/lib/shadow.glsl"
@@ -36,7 +38,7 @@ void main() {
     bool wet = isEyeInWater == 1;
     float reach = min(dist, wet ? 40.0 : shadowDistance * 0.92);
 
-    Environment env = getEnvironment();
+    Environment env = sentEnvironment();
     float hour = hourMist(env);
     float noise = movingNoise(gl_FragCoord.xy);
     vec3 start = (shadowProjection * (shadowModelView * vec4(0.0, 0.0, 0.0, 1.0))).xyz;
@@ -51,7 +53,7 @@ void main() {
         float next = (float(i) + 1.0) / float(VL_STEPS);
         float end = reach * next * (0.35 + 0.65 * next);
         vec3 p = warpShadow(start + along * t) * 0.5 + 0.5;
-        float lit = texture(shadowtex1, p);
+        float lit = solidShadow(p);
         vec3 world = cameraPosition + dir * t;
 #ifdef FL_END
         float thick = 0.0005;
@@ -59,9 +61,11 @@ void main() {
         float thick = wet ? 0.020 : mistAt(world.y, hour) + 0.0009;
 #endif
 
-        lit *= cloudShadow(dir * t, env.lightDir);
-        if (wet) lit *= caustics(world, env.lightDir) * exp(-t * 0.04);
-        caught += lit * thick * (end - past);
+        if (lit > 0.0) {
+            lit *= cloudShadow(dir * t, env.lightDir);
+            if (wet) lit *= caustics(world, env.lightDir) * exp(-t * 0.04);
+            caught += lit * thick * (end - past);
+        }
         past = end;
     }
     outColor0 = vec4(caught, 0.0, 0.0, 1.0);

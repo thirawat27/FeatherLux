@@ -23,9 +23,11 @@
 | 1.21.1 | HD U J1 | 1.8.14 beta 1 | passed |
 | 1.21 | HD U J1 pre9 | 1.8.8 | |
 
-- One zip serves all versions. Versions without a loader check were compiled with their version number only.
+- Either zip serves all versions. Versions without a loader check were compiled with their version number only.
 - For Iris only its known differences were imitated; its own loader has not read the pack yet.
 - From 26.2 on, set Graphics API to **Prefer OpenGL**. The pack is written for OpenGL. It does not support Vulkan or VulkanMod.
+- By day the pack tells a thunderstorm from rain by the colour of the sky, because OptiFine does not report thunder. At night, and in biomes with a grey sky, storm rain starts with the first lightning. Iris reports thunder directly.
+- Falling leaves cannot see the ground: they pass through what is below and vanish after about ten blocks.
 - Blocks and biomes that the pack does not know get normal light, colour and fog.
 - Thunder is the game's own sound, because shader packs cannot play sounds. "Hide Lightning Flashes" also turns off the flash of the pack.
 

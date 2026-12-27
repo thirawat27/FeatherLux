@@ -29,6 +29,14 @@ uniform vec4 colorModulator;
 #endif
 #endif
 
+// Strength of a thunderstorm. Only Iris has it as a uniform; for OptiFine see flThunder in shaders.properties.
+#ifdef IS_IRIS
+uniform float thunderStrength;
+float gameThunder() { return thunderStrength; }
+#else
+float gameThunder() { return 0.0; }
+#endif
+
 // Depth convention seen by the pack: 0 = near, 1 = far.
 // 26.2+ renders with reversed depth; OptiFine and Iris convert it back for shader packs.
 // Rules that keep this true: never write gl_FragDepth, never use geometry shaders,

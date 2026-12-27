@@ -6,6 +6,7 @@
 #include "/lib/common.glsl"
 
 #ifdef FL_VERTEX
+#define FL_SEND_LIGHT
 #include "/lib/fullscreen.glsl"
 #endif
 
@@ -17,7 +18,7 @@ const int colortex1Format = RGBA16;
 const int colortex2Format = RGBA16;
 const int colortex3Format = R11F_G11F_B10F;
 const int colortex4Format = RGBA16F;
-const int colortex5Format = RG16F;
+const int colortex5Format = R16F;
 const int colortex6Format = RGBA16F;
 const int colortex7Format = R8;
 */
@@ -25,7 +26,9 @@ const vec4 colortex0ClearColor = vec4(0.0, 0.0, 0.0, 1.0);
 const vec4 colortex1ClearColor = vec4(0.5, 0.5, 0.0, 0.0);
 const bool colortex6Clear = false;
 
+#ifdef COLORED_GLOW
 const bool colortex2MipmapEnabled = true;
+#endif
 
 /* RENDERTARGETS: 4,7,3 */
 out vec4 outColor0;
@@ -42,6 +45,7 @@ uniform sampler2D depthtex0;
 
 #include "/lib/noise.glsl"
 #include "/lib/environment.glsl"
+#include "/lib/screenlight.glsl"
 #include "/lib/space.glsl"
 #include "/lib/jitter.glsl"
 #include "/lib/clouds.glsl"
@@ -82,6 +86,9 @@ vec3 nearbyGlow(vec3 view, vec3 normal, float noise) {
     float spread = min(REACH * gbufferProjection[1][1] * 0.5 / max(-view.z, 0.5), 0.55);
     float world = spread * max(-view.z, 0.5) * 2.0 / gbufferProjection[1][1];
     float level = log2(max(spread * size.y * sqrt(FL_PI / float(TAPS)), 1.0)) - 0.6;
+    // One look at a copy that covers the whole circle tells whether anything glows there.
+    vec3 any = textureLod(colortex2, vUV, log2(max(spread * size.y * 2.0, 1.0))).rgb;
+    if (any.r + any.g + any.b <= 0.0) return vec3(0.0);
     vec3 total = vec3(0.0);
     float angle = noise * 2.0 * FL_PI;
     for (int i = 0; i < TAPS; i++) {
@@ -117,7 +124,7 @@ void main() {
     vec4 cloud = vec4(0.0, 0.0, 0.0, 1.0);
 #ifdef FL_OVERWORLD
     bool open = flIsSky(depth);
-    Environment env = getEnvironment();
+    Environment env = sentEnvironment();
 #if CLOUDS >= 2
     cloud = marchClouds(dir, open ? 1.0e6 : dist, noise, CLOUD_STEPS, env);
 #elif CLOUDS == 1

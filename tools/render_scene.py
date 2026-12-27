@@ -51,6 +51,8 @@ SCENES = {
     # The clock is set to a moment at which the pack's own strike hangs in front of the camera.
     "storm": ("", 0.620, {"world": "coast", "eye": (56.0, 15.0, 84.0), "yaw": -42, "up": -7, "rain": 1.0, "strike": 0.05}),
     "downpour": ("", 0.300, {"world": "forest", "eye": (31.0, 11.6, 46.6), "yaw": 88, "up": -7, "rain": 1.0}),
+    "thunder": ("", 0.300, {"world": "forest", "eye": (31.0, 11.6, 46.6), "yaw": 88, "up": -7, "rain": 1.0, "thunder": True}),
+    "sun": ("", 0.085, {"yaw": 104, "up": -20}),
     "forest": ("", 0.055, {"world": "forest", "eye": (31.0, 11.6, 46.6), "yaw": 88, "up": -7}),
     "coast": ("", 0.150, {"world": "coast", "eye": (12.0, 14.5, 68.0), "yaw": 40, "up": 1}),
     "endland": ("world1_", 0.25, {"world": "end", "tilt": -69, "eye": (78.0, 20.0, 80.0), "yaw": -40, "up": 12, "lift": 50.0}),
@@ -499,6 +501,7 @@ class Simulator:
             "blindness": 0.0, "nightVision": 0.0, "screenBrightness": 0.5, "cameraPosition": tuple(camera),
             "previousCameraPosition": tuple(camera), "eyeBrightnessSmooth": (0, 0 if options.get("mine") else 240), "flCold": options.get("cold", 0.0),
             "flRain": float(not options.get("dry")), "flFlash": options.get("flash", 0.0), "flStorm": float("strike" in options and not options.get("calm")),
+            "flThunder": float("strike" in options or bool(options.get("thunder"))),
             **{n: float(options.get("biome") == n) for n in ("flCrimson", "flWarped", "flSoul", "flAsh")},
             "gbufferModelView": view, "gbufferModelViewInverse": np.linalg.inv(view), "gbufferPreviousModelView": view,
             "gbufferProjection": projection, "gbufferProjectionInverse": np.linalg.inv(projection),
@@ -544,7 +547,9 @@ class Simulator:
                 from_sun = {**values, "modelViewMatrix": shadow_view, "projectionMatrix": shadow_projection, "gtexture": 0, "noisetex": 1}
                 self.atlas.use(0)
                 self.noise.use(1)
-                for frame, parts in ((self.shadow_frames[1], ["solid"]), (self.shadow_frames[0], ["solid", "water"])):
+                # The second map, without water, only exists when a program reads it, like in OptiFine.
+                both = "shadowtex1" in self.program(prefix + "gbuffers_terrain")
+                for frame, parts in [(self.shadow_frames[1], ["solid"]), (self.shadow_frames[0], ["solid", "water"])] if both else [(self.shadow_frames[0], ["solid"])]:
                     frame.use()
                     frame.clear(1, 1, 1, 1, depth=1)
                     for part in parts:

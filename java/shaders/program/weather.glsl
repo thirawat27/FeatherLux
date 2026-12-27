@@ -38,7 +38,7 @@ void main() {
     vSnow = abs(vaUV0.x - floor(vaUV0.x + 0.5)) > 0.0001 ? 1 : 0;
 
     // Both lean with the wind.
-    vec3 slant = vec3(-WIND_DIR.x, 0.0, -WIND_DIR.y) * scene.y * 0.16 * windForce();
+    vec3 slant = vec3(-WIND_DIR.x, 0.0, -WIND_DIR.y) * scene.y * (vSnow == 1 ? 0.16 * windForce() : rainLean());
     view.xyz += inverse(mat3(gbufferModelViewInverse)) * slant;
     gl_Position = projectionMatrix * view;
 }
@@ -70,7 +70,7 @@ void main() {
         vec2 aside = (stepX * turnX + stepY * turnY) / max(turnX * turnX + turnY * turnY, 1.0e-9);
         vec2 block = floor(vPlace.xz - aside * (vUV.x - 0.5));
         float seed = stormHash(mod(block, 512.0)) * 97.0;
-        amount = dropSheet(vec2(vUV.x, vPlace.y), 3.0, 0.60, 14.0, pixel, 64.0, seed) * 0.42;
+        amount = rainSheet(vec2(vUV.x, vPlace.y), 3.0, 0.60, 14.0, pixel, 64.0, seed, stormForce()) * 0.42;
         // Sheets right in front of the eye would streak across the whole view.
         amount *= smoothstep(1.0, 3.0, length(vPlace.xz - cameraPosition.xz));
     } else {

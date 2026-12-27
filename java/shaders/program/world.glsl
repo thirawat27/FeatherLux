@@ -38,6 +38,7 @@ uniform float viewHeight;
 #include "/lib/noise.glsl"
 #include "/lib/environment.glsl"
 #include "/lib/waving.glsl"
+#include "/lib/leaves.glsl"
 #include "/lib/clouds.glsl"
 #ifdef FL_WATER
 #include "/lib/water.glsl"
@@ -84,6 +85,15 @@ void main() {
     if (vBlock == BLOCK_WATER && at_midBlock.y < 0.0) {
         wave.y = swell(scene.xz + cameraPosition.xz).x * 0.8 - 0.030 * WAVE_HEIGHT * windForce();
         wave.y = min(wave.y, 0.01);
+    }
+#endif
+#if defined FALLING_LEAVES && !defined FL_WATER
+    vec3 leaf = scene;
+    vec3 leafNormal;
+    if (vBlock == BLOCK_LEAVES && vNormal.y < -0.5 && fallingLeaf(leaf, at_midBlock / 64.0, vUV, mc_midTexCoord, leafNormal)) {
+        wave = leaf - scene;
+        vNormal = leafNormal;
+        vTint.a = 1.0;
     }
 #endif
     scene += wave;

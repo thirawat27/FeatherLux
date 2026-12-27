@@ -12,6 +12,7 @@ const float shadowDistance = 128.0; // Shadow distance in blocks [64.0 80.0 96.0
 
 #define WAVING_PLANTS // Grass, flowers and crops sway.
 #define WAVING_LEAVES // Leaves drift in the wind.
+#define FALLING_LEAVES // Every tree drops a few of its own leaves.
 #define WIND_STRENGTH 1.0 // How far the wind bends plants and water [0.25 0.5 0.75 1.0 1.25 1.5 2.0]
 #define WAVING_SPEED 1.0 // Wind speed [0.5 0.75 1.0 1.25 1.5 2.0]
 
@@ -107,6 +108,8 @@ const float shadowDistance = 128.0; // Shadow distance in blocks [64.0 80.0 96.0
 #ifdef WAVING_PLANTS
 #endif
 #ifdef WAVING_LEAVES
+#endif
+#ifdef FALLING_LEAVES
 #endif
 #ifdef EMISSIVE_ORES
 #endif

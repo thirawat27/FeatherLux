@@ -6,6 +6,7 @@
 #include "/lib/common.glsl"
 
 #ifdef FL_VERTEX
+#define FL_SEND_LIGHT
 #include "/lib/fullscreen.glsl"
 #endif
 
@@ -27,6 +28,7 @@ uniform float viewHeight;
 
 #include "/lib/noise.glsl"
 #include "/lib/environment.glsl"
+#include "/lib/screenlight.glsl"
 #include "/lib/space.glsl"
 #include "/lib/sky.glsl"
 
@@ -64,7 +66,7 @@ void main() {
 
     if (sky) {
         vec3 dir = normalize(sceneFromView(viewFromScreen(vUV, 1.0)));
-        Environment env = getEnvironment();
+        Environment env = sentEnvironment();
         colour += skyGradient(dir, env.zenith, env.horizon, env.glow, env.sunDir) + celestial(dir, env);
     } else {
 #ifdef SSAO

@@ -11,10 +11,11 @@ from pathlib import Path
 
 import moderngl
 
+from build_packs import profiles, settings_with
+
 SHADERS = Path(__file__).resolve().parent.parent / "java/shaders"
 SETTINGS = (SHADERS / "lib/settings.glsl").read_text(encoding="utf-8")
-PROPERTIES = (SHADERS / "shaders.properties").read_text(encoding="utf-8")
-PROFILES = {name: words.split() for name, words in re.findall(r"(?m)^profile\.(\w+)=(.+)$", PROPERTIES)}
+PROFILES = profiles()
 SWITCHES = re.findall(r"(?m)^(?://)?#define ([A-Z]\w+) //", SETTINGS)
 # label: (profile, extra words, MC_VERSION, Iris)
 VARIANTS = {
@@ -28,19 +29,6 @@ VARIANTS = {
     "no clouds": ("HIGH", ["CLOUDS=0"], 12111, False),
     "test view": ("HIGH", ["DEBUG_VIEW=1"], 12111, False),
 }
-
-
-def settings_with(words):
-    text = SETTINGS
-    for word in words:
-        name, _, value = word.lstrip("!").partition("=")
-        if value:
-            text, count = re.subn(rf"(?m)^(#define {name} |const \w+ {name} = )[\d.]+", rf"\g<1>{value}", text)
-        else:
-            text, count = re.subn(rf"(?m)^(?://)?#define {name}\b", ("//" if word[0] == "!" else "") + f"#define {name}", text)
-        if count != 1:
-            raise SystemExit(f"option {word} was not found in settings.glsl")
-    return text
 
 
 def join(path, settings):

@@ -82,15 +82,17 @@ def expand(changes):
     return result
 
 
-def check(class_path, output, changes, game_version="", iris=False):
-    """Runs the checker once. game_version pretends to be another MC_VERSION, iris imitates that loader."""
+def check(class_path, output, changes, game_version="", iris=False, name=build_packs.NAME):
+    """Runs the checker once. game_version pretends to be another MC_VERSION, iris imitates that loader, name picks the zip."""
     output.mkdir(parents=True, exist_ok=True)
-    build_packs.build(output)
+    build_packs.build(output, name)
+    with zipfile.ZipFile(output / name) as archive:
+        archive.extractall(output / "pack")
     return subprocess.run(
         [os.environ.get("FL_JAVA", "java"), "-Xms64m", "-Xmx900m", "-XX:+UseSerialGC", "--enable-native-access=ALL-UNNAMED", f"-Dfl.version={game_version}",
          f"-Dfl.startup={'' if changes else startup_classes(class_path.split(os.pathsep)[-1])}",
-         f"-Dfl.iris={str(iris).lower()}", f"-Dfl.zip={output / build_packs.NAME}",
-         "-cp", class_path, "ShaderCheck", str(ROOT / "java/shaders"), str(output / "shaders"), *expand(changes)],
+         f"-Dfl.iris={str(iris).lower()}", f"-Dfl.zip={output / name}",
+         "-cp", class_path, "ShaderCheck", str(output / "pack/shaders"), str(output / "shaders"), *expand(changes)],
         cwd=output, capture_output=True, text=True, encoding="utf-8", errors="replace")
 
 

@@ -72,24 +72,42 @@ vec3 stars(vec3 d, float amount) {
     return total * amount;
 }
 
-// Rounded square outline that keeps the blocky identity of the game.
-float squircle(vec2 p) {
-    vec2 q = p * p;
-    return sqrt(sqrt(dot(q, q)));
-}
-
 #ifdef FL_END
-// Slow folds of violet and pale green gas over a deep void, with stars behind.
+// Folds of violet and pale green gas that drift over a deep void, with stars behind.
 vec3 endVeil(vec3 dir) {
-    float t = frameTimeCounter * 0.006;
+    float t = frameTimeCounter * 0.024;
     vec3 p = dir * 2.3 + vec3(t, 0.0, -t);
-    vec3 bend = vec3(noise3(p * 1.4), noise3(p * 1.4 + 17.0), noise3(p * 1.4 + 41.0)) - 0.5;
+    // The folds move against the drift, so the gas changes its shape on the way.
+    vec3 q = p * 1.4 - vec3(t, t, -t) * 1.9;
+    vec3 bend = vec3(noise3(q), noise3(q + 17.0), noise3(q + 41.0)) - 0.5;
     float a = noise3(p + bend * 2.2) * 0.55 + noise3(p * 2.7 + bend * 3.0) * 0.28 + noise3(p * 6.1) * 0.17;
     float veil = smoothstep(0.42, 0.80, a);
     float vein = pow(1.0 - abs(2.0 * noise3(p * 1.7 + bend * 2.6) - 1.0), 3.0);
     vec3 gas = END_VIOLET * vec3(1.05, 0.62, 0.95) * veil * 0.75 + END_HAZE * vec3(0.72, 1.0, 0.80) * vein * veil * 0.24;
     gas += END_HAZE * exp(-abs(dir.y - 0.05) * 9.0) * (0.05 + 0.10 * a);
     return gas + stars(dir, 0.75) * (1.0 - veil * 0.7);
+}
+
+// Streaks of gas at a place in the ring plane, 0..1. The inside runs faster than the outside, which would wind
+// the streaks up into still circles. So two sets take turns, and each starts anew while it is faded out.
+float ringGas(vec2 at, float radius) {
+    const float TURN = 12.0; // seconds
+    float speed = 3.2 / (radius * sqrt(radius));
+    float sum = 0.0;
+    float squares = 0.0;
+    for (int i = 0; i < 2; i++) {
+        float clock = frameTimeCounter / TURN + float(i) * 0.5;
+        float part = fract(clock);
+        float share = 1.0 - abs(2.0 * part - 1.0);
+        float turn = (part - 0.5) * TURN * speed;
+        float c = cos(turn), s = sin(turn);
+        vec2 ring = vec2(c * at.x + s * at.y, c * at.y - s * at.x) / radius;
+        float seed = (floor(clock) + float(i) * 0.5) * 7.3;
+        float gas = noise3(vec3(ring * 3.0, radius * 1.1 + seed)) * 0.6 + noise3(vec3(ring * 6.0, radius * 5.0 + seed)) * 0.4;
+        sum += (gas - 0.5) * share;
+        squares += share * share;
+    }
+    return smoothstep(0.18, 0.82, 0.5 + sum / sqrt(squares));
 }
 
 // Follows light around a heavy body, in units of its horizon radius.
@@ -131,11 +149,8 @@ vec3 blackHole(vec3 dir, vec3 hole, vec3 sky) {
             float radius = length(at);
             if (radius > INNER && radius < OUTER) {
                 float f = (radius - INNER) / (OUTER - INNER);
-                // Streaks of gas; the inside runs faster than the outside.
-                float turn = atan(dot(at, cross2), dot(at, spoke)) + frameTimeCounter * 0.9 / pow(radius, 1.5);
-                vec2 ring = vec2(cos(turn), sin(turn));
-                float streak = noise3(vec3(ring * 2.2, radius * 2.4)) * 0.6 + noise3(vec3(ring * 5.0, radius * 6.5)) * 0.4;
-                float body = smoothstep(0.0, 0.05, f) * pow(1.0 - f, 2.1) * (0.35 + 1.3 * streak * streak);
+                float streak = ringGas(vec2(dot(at, spoke), dot(at, cross2)), radius);
+                float body = smoothstep(0.0, 0.05, f) * pow(1.0 - f, 2.1) * (0.10 + 1.45 * streak * streak);
                 // Gas that rushes towards the viewer shines brighter.
                 float rush = dot(normalize(cross(axis, at)), -normalize(v)) / sqrt(radius);
                 float beam = pow(max(1.0 + rush * 0.85, 0.05), 3.0);

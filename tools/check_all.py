@@ -1,6 +1,6 @@
 """Compiles the Java pack in every combination worth checking.
 
-Every installed OptiFine is tried with the default, the lowest and the highest profile.
+Every installed OptiFine is tried with both zips as they are, and with the lowest and the highest profile.
 The newest one is also tried with every profile, every switch flipped, every named choice,
 all sliders at both ends, pretending to be other game versions, and imitating Iris.
 
@@ -11,6 +11,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import build_packs
 import check_java
 
 WORKERS = 4
@@ -34,7 +35,7 @@ def main():
     newest = found[-1]
     switches, numbers = options()
     jobs = [(v, label, changes, "") for v in found
-            for label, changes in (("default", []), ("POTATO", ["PROFILE=POTATO"]), ("ULTRA", ["PROFILE=ULTRA"]))]
+            for label, changes in (("default", []), ("Lite", []), ("POTATO", ["PROFILE=POTATO"]), ("ULTRA", ["PROFILE=ULTRA"]))]
     jobs += [(newest, p, [f"PROFILE={p}"], "") for p in ("LOW", "MEDIUM", "HIGH")]
     jobs += [(newest, f"{n}={'false' if on else 'true'}", [f"{n}={'false' if on else 'true'}"], "") for n, on in switches.items()]
     jobs += [(newest, f"{n}={v}", [f"{n}={v}"], "") for n in ("CLOUDS", "DEBUG_VIEW") for v in numbers[n]]
@@ -46,7 +47,8 @@ def main():
 
     def run(item):
         index, (version, label, changes, game) = item
-        done = check_java.check(paths[version], root / "runs" / str(index), changes, "" if game == "iris" else game, game == "iris")
+        done = check_java.check(paths[version], root / "runs" / str(index), changes, "" if game == "iris" else game, game == "iris",
+                                [*build_packs.PACKS][label == "Lite"])
         result = re.search(r"RESULT (\d+)/(\d+)", done.stdout)
         good = done.returncode == 0 and result and result[1] == result[2] and "WARN" not in done.stdout
         print(f"{'ok  ' if good else 'FAIL'} {version.split('-')[0]:8} {label:28} {result[0] if result else 'no result'}", flush=True)

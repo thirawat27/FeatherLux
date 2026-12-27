@@ -7,7 +7,16 @@ uniform mat4 projectionMatrix;
 
 out vec2 vUV;
 
+#ifdef FL_SEND_LIGHT
+#include "/lib/noise.glsl"
+#include "/lib/environment.glsl"
+#include "/lib/screenlight.glsl"
+#endif
+
 void main() {
     vUV = vaUV0;
+#ifdef FL_SEND_LIGHT
+    sendEnvironment();
+#endif
     gl_Position = projectionMatrix * modelViewMatrix * vec4(vaPosition, 1.0);
 }

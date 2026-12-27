@@ -29,19 +29,26 @@ These pictures come from the pack's own shaders in a small test scene. They are 
 | Sky | Sun, moon, clouds, aurora over icy land, black hole in the End |
 | Air | Haze, light shafts, valley mist |
 | Water | Waves, reflections, refraction, light patterns |
-| Weather | Blocky drops, rings, puddles, lightning |
+| Weather | Blocky drops, rings, puddles, lightning; storms bring heavier, slanting rain |
 | Materials | Glowing ores, optional PBR from resource packs |
-| Wind | Leaves, grass, water, clouds and rain share one wind |
-| Settings | 51 options, five profiles from Potato to Ultra |
+| Wind | Leaves, grass, water, clouds and rain share one wind; trees drop their own leaves |
+| Settings | 52 options, five profiles from Potato to Ultra |
 
 ## Install
+
+| File | Starts with | For |
+|---|---|---|
+| `FeatherLux-Java.zip` | High | Gaming cards |
+| `FeatherLux-Java-Lite.zip` | Low | Laptops and built-in graphics |
+
+Both hold the same shaders and all five profiles, so you need only one.
 
 **OptiFine**
 
 1. Install [OptiFine](https://optifine.net/downloads) for your version.
 2. From Minecraft 26.2 on, set Options › Video Settings › Graphics API to **Prefer OpenGL** and restart.
-3. Open Options › Video Settings › Shaders › Shaders Folder and put `FeatherLux-Java.zip` there. Do not unpack it.
-4. Choose FeatherLux, then a profile under Shader Options.
+3. Open Options › Video Settings › Shaders › Shaders Folder and put the zip there. Do not unpack it.
+4. Choose FeatherLux. Shader Options has the other profiles.
 
 **Iris**: install [Iris](https://www.irisshaders.dev/download) with Sodium, then follow steps 2 to 4 under Options › Video Settings › Shader Packs.
 
@@ -51,12 +58,19 @@ Too slow? Pick a lower profile first. Then lower the shadow resolution, cloud st
 
 แสงนุ่ม หมอกโปร่ง และน้ำสีเขียวอมฟ้าใส สำหรับ Minecraft Java Edition ภาพด้านบนมาจากเชดเดอร์ของแพ็กในฉากทดสอบ ไม่ใช่ภาพจากในเกม
 
+| ไฟล์ | เริ่มต้นที่ | เหมาะกับ |
+|---|---|---|
+| `FeatherLux-Java.zip` | High | การ์ดจอเกมมิ่ง |
+| `FeatherLux-Java-Lite.zip` | Low | โน้ตบุ๊กและการ์ดจอในตัวซีพียู |
+
+สองไฟล์นี้ใช้เชดเดอร์ชุดเดียวกันและมีครบทั้งห้าโปรไฟล์ โหลดแค่ไฟล์เดียวพอ
+
 **OptiFine**
 
 1. ติดตั้ง [OptiFine](https://optifine.net/downloads) ให้ตรงกับรุ่นเกม
 2. ตั้งแต่ Minecraft 26.2 ให้ตั้ง Options › Video Settings › Graphics API เป็น **Prefer OpenGL** แล้วเปิดเกมใหม่
-3. เปิด Options › Video Settings › Shaders › Shaders Folder แล้ววาง `FeatherLux-Java.zip` ลงไป ไม่ต้องแตกไฟล์
-4. เลือก FeatherLux แล้วเลือกโปรไฟล์ใน Shader Options
+3. เปิด Options › Video Settings › Shaders › Shaders Folder แล้ววางไฟล์ zip ลงไป ไม่ต้องแตกไฟล์
+4. เลือก FeatherLux ถ้าอยากเปลี่ยนโปรไฟล์ให้ไปที่ Shader Options
 
 **Iris**: ติดตั้ง [Iris](https://www.irisshaders.dev/download) พร้อม Sodium แล้วทำข้อ 2 ถึง 4 ที่ Options › Video Settings › Shader Packs
 
@@ -68,7 +82,7 @@ Too slow? Pick a lower profile first. Then lower the shadow resolution, cloud st
 python tools/build_packs.py
 ```
 
-This writes `FeatherLux-Java.zip` to `dist/`. [MAINTENANCE.md](MAINTENANCE.md) explains the tools, the checks and how to release.
+This writes both zips to `dist/`. [MAINTENANCE.md](MAINTENANCE.md) explains the tools, the checks and how to release.
 
 ## License
 

@@ -20,15 +20,21 @@ vec3 warpShadow(vec3 p) {
 
 uniform mat4 shadowModelView;
 uniform mat4 shadowProjection;
-uniform sampler2DShadow shadowtex1;
-#ifdef COLORED_SHADOWS
+// shadowtex0 holds everything, shadowtex1 leaves out water and glass. As soon as a program names the second
+// one, OptiFine keeps it and copies the whole map every frame, so it is only named when it differs.
 uniform sampler2DShadow shadowtex0;
+#ifdef COLORED_SHADOWS
+uniform sampler2DShadow shadowtex1;
 uniform sampler2D shadowcolor0;
+float solidShadow(vec3 p) { return texture(shadowtex1, p); }
+#else
+float solidShadow(vec3 p) { return texture(shadowtex0, p); }
 #endif
 
 // scene: position relative to the camera, world axes. normal: world space.
 // Returns the colour of the direct light that arrives (white = fully lit).
 vec3 sampleShadow(vec3 scene, vec3 normal, float facing, float skyLight) {
+    if (skyLight <= 0.0) return vec3(0.0); // no direct light in caves
     // Beyond the map, sky light tells whether the spot is outdoors.
     float outdoors = smoothstep(0.80, 0.97, skyLight);
     float fade = smoothstep(0.78, 0.96, length(scene.xz) / shadowDistance);
@@ -51,14 +57,18 @@ vec3 sampleShadow(vec3 scene, vec3 normal, float facing, float skyLight) {
     vec2 arm = vec2(cos(turn), sin(turn));
     const mat2 GOLDEN = mat2(-0.737369, 0.675490, -0.675490, -0.737369);
 
+    // From the outside in: when the first four agree, there is no shadow edge here and the rest can be skipped.
     float lit = 0.0;
-    for (int i = 0; i < SHADOW_SAMPLES; i++) {
+    int done = 0;
+    for (int i = SHADOW_SAMPLES - 1; i >= 0; i--) {
         float reach = sqrt((float(i) + 0.5) / float(SHADOW_SAMPLES));
         vec3 p = warpShadow(vec3(origin.xy + arm * reach * radius * toMap, origin.z));
-        lit += texture(shadowtex1, p * 0.5 + 0.5);
+        lit += solidShadow(p * 0.5 + 0.5);
         arm = GOLDEN * arm;
+        done++;
+        if (done == 4 && (lit <= 0.0 || lit >= 4.0)) break;
     }
-    lit /= float(SHADOW_SAMPLES);
+    lit /= float(done);
 
     vec3 result = vec3(lit);
 #ifdef COLORED_SHADOWS

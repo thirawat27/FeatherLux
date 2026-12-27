@@ -6,6 +6,7 @@
 #include "/lib/common.glsl"
 
 #ifdef FL_VERTEX
+#define FL_SEND_LIGHT
 #include "/lib/fullscreen.glsl"
 #endif
 
@@ -25,6 +26,7 @@ uniform int isEyeInWater;
 
 #include "/lib/noise.glsl"
 #include "/lib/environment.glsl"
+#include "/lib/screenlight.glsl"
 #include "/lib/space.glsl"
 #include "/lib/jitter.glsl"
 #include "/lib/shadow.glsl"
@@ -52,7 +54,7 @@ void main() {
     float noise = movingNoise(gl_FragCoord.xy);
 
     if (surface.a > 0.5) {
-        Environment env = getEnvironment();
+        Environment env = sentEnvironment();
         vec3 view = viewFromScreen(vUV, depth);
         vec3 scene = sceneFromView(view);
         float dist = length(scene);
@@ -117,12 +119,17 @@ void main() {
         vec3 facing = dot(normal, dir) > 0.0 ? -normal : normal;
         vec3 bounce = reflect(dir, facing);
         if (above && normal.y > 0.4) bounce.y = abs(bounce.y);
-        vec3 seen = above ? mirroredSky(bounce, noise, env) * open + (1.0 - open) * env.ambient * 0.02
-                          : UNDERWATER_FOG * luminance(env.ambient) * 0.5;
+        vec4 hit = vec4(0.0);
 #ifdef REFLECTIONS
-        vec4 hit = traceScreen(view, mat3(gbufferModelView) * bounce, noise, colortex0, depthtex1);
-        seen = mix(seen, hit.rgb, hit.a);
+        hit = traceScreen(view, mat3(gbufferModelView) * bounce, noise, colortex0, depthtex1);
 #endif
+        vec3 seen = vec3(0.0);
+        // The sky and its clouds are only needed where the mirror shows no land.
+        if (hit.a < 1.0) {
+            seen = above ? mirroredSky(bounce, noise, env) * open + (1.0 - open) * env.ambient * 0.02
+                         : UNDERWATER_FOG * luminance(env.ambient) * 0.5;
+        }
+        seen = mix(seen, hit.rgb, hit.a);
         colour = mix(below, seen, mirror);
 
         // Path of glitter under the sun or moon.
@@ -142,7 +149,7 @@ void main() {
 #ifdef FL_OVERWORLD
     else if (isEyeInWater == 1 && !flIsSky(depth) && depth > 0.56) {
         // Sunlight that reaches the sea floor is teal and moves in a net.
-        Environment env = getEnvironment();
+        Environment env = sentEnvironment();
         vec3 scene = sceneFromView(viewFromScreen(vUV, depth));
         float lightNet = 1.0;
 #ifdef CAUSTICS
@@ -155,7 +162,7 @@ void main() {
     else if (!flIsSky(depth) && depth > 0.56) {
         vec4 solid = texture(colortex1, vUV);
         if (solid.b > 0.30 && solid.a > 0.5) {
-            Environment env = getEnvironment();
+            Environment env = sentEnvironment();
             vec3 view = viewFromScreen(vUV, depth);
             vec3 dir = normalize(sceneFromView(view));
             vec3 normal = unpackNormal(solid.rg);

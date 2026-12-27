@@ -6,6 +6,9 @@
 #include "/lib/common.glsl"
 
 #ifdef FL_VERTEX
+#ifdef FL_OVERWORLD
+#define FL_SEND_LIGHT
+#endif
 #include "/lib/fullscreen.glsl"
 #endif
 
@@ -34,13 +37,10 @@ vec3 glow() {
     for (int i = 1; i <= BLOOM_LEVELS; i++) {
         float scale = bloomScale(i);
         vec2 corner = bloomCorner(i);
-        // Four half-pixel taps hide the coarse grid of the small copies.
-        for (int j = 0; j < 4; j++) {
-            vec2 shift = vec2(j < 2 ? -0.5 : 0.5, j == 0 || j == 2 ? -0.5 : 0.5) * pixel;
-            vec2 at = clamp(vUV * scale + shift, pixel * 0.6, vec2(scale) - pixel * 0.6);
-            sum += textureLod(colortex3, corner + at, 0.0).rgb * weight;
-        }
-        total += weight * 4.0;
+        // The copies are blurred already, so one smooth lookup each is enough.
+        vec2 at = clamp(vUV * scale, pixel * 0.6, vec2(scale) - pixel * 0.6);
+        sum += textureLod(colortex3, corner + at, 0.0).rgb * weight;
+        total += weight;
         weight *= 0.86;
     }
     return sum / total;
@@ -57,6 +57,7 @@ uniform sampler2D depthtex0;
 #ifdef FL_OVERWORLD
 #include "/lib/noise.glsl"
 #include "/lib/environment.glsl"
+#include "/lib/screenlight.glsl"
 #include "/lib/space.glsl"
 #include "/lib/rain.glsl"
 
@@ -73,7 +74,7 @@ vec3 addRain(vec3 colour, vec3 around) {
     }
 #endif
     if (amount <= 0.0) return colour;
-    Environment env = getEnvironment();
+    Environment env = sentEnvironment();
     // A drop bends the bright sky and the lamps around it towards the eye.
     vec3 light = env.ambient * 0.40 + env.horizon * 0.35 + around * 0.45;
     return mix(colour, light, min(1.0 - exp(-amount * 0.95), 0.45));

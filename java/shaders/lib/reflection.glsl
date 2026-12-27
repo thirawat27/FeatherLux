@@ -10,6 +10,7 @@ vec4 traceScreen(vec3 origin, vec3 direction, float noise, sampler2D picture, sa
     if (reach <= 0.0) return vec4(0.0);
 
     float last = 0.0;
+    bool front = true;
     for (int i = 0; i < SSR_STEPS; i++) {
         float f = (float(i) + noise) / float(SSR_STEPS);
         float t = reach * f * f + 0.10;
@@ -17,7 +18,8 @@ vec4 traceScreen(vec3 origin, vec3 direction, float noise, sampler2D picture, sa
         vec3 at = screenFromView(view);
         if (at.x < 0.0 || at.x > 1.0 || at.y < 0.0 || at.y > 1.0) return vec4(0.0);
         float gap = -view.z - linearDepth(textureLod(depths, at.xy, 0.0).r);
-        if (gap > 0.0) {
+        // Only a step from in front of the scenery to behind it can hold a crossing.
+        if (gap > 0.0 && front) {
             // Close in on the exact crossing.
             float low = last;
             float high = t;
@@ -29,13 +31,14 @@ vec4 traceScreen(vec3 origin, vec3 direction, float noise, sampler2D picture, sa
                 else low = middle;
             }
             float depth = textureLod(depths, at.xy, 0.0).r;
-            gap = abs(-view.z - linearDepth(depth));
-            if (gap < 0.6 + t * 0.05 && !flIsSky(depth)) {
+            float miss = abs(-view.z - linearDepth(depth));
+            if (miss < 0.6 + t * 0.05 && !flIsSky(depth)) {
                 vec2 border = smoothstep(vec2(0.0), vec2(0.09), at.xy) * smoothstep(vec2(1.0), vec2(0.91), at.xy);
                 float sure = border.x * border.y * smoothstep(96.0, 70.0, t);
                 return vec4(textureLod(picture, at.xy, 0.0).rgb, sure);
             }
         }
+        front = gap <= 0.0;
         last = t;
     }
     return vec4(0.0);

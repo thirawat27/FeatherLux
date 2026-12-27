@@ -378,7 +378,8 @@ function rich(text) {
 }
 
 function showTicket() {
-  const file = "FeatherLux-Java.zip", fields = $("choices").elements, optifine = fields.loader.value === "optifine";
+  const fields = $("choices").elements, lite = fields.pack.value === "lite", optifine = fields.loader.value === "optifine";
+  const file = lite ? "FeatherLux-Java-Lite.zip" : "FeatherLux-Java.zip";
   const version = fields.version.value, edition = VERSIONS.find(([v]) => v === version)[1];
   let title, note, steps;
   if (optifine && !edition) {
@@ -394,8 +395,8 @@ function showTicket() {
     if (GRAPHICS_API.has(version)) steps.push(say("In Options › Video Settings set Graphics API to Prefer OpenGL and restart the game.", "ที่ Options › Video Settings ตั้ง Graphics API เป็น Prefer OpenGL แล้วเปิดเกมใหม่"));
     steps.push(optifine ? say("Open Options › Video Settings › Shaders and press Shaders Folder.", "เปิด Options › Video Settings › Shaders แล้วกด Shaders Folder")
       : say("Open Options › Video Settings › Shader Packs and press Open Shader Pack Folder.", "เปิด Options › Video Settings › Shader Packs แล้วกด Open Shader Pack Folder"),
-      say("Put `FeatherLux-Java.zip` in that folder. Do not unpack it.", "วาง `FeatherLux-Java.zip` ในโฟลเดอร์นั้น ไม่ต้องแตกไฟล์"),
-      say("Choose FeatherLux in the list, then pick a profile in the shader options.", "เลือก FeatherLux ในรายการ แล้วเลือกโปรไฟล์ในตัวเลือกของเชดเดอร์"));
+      say(`Put \`${file}\` in that folder. Do not unpack it.`, `วาง \`${file}\` ในโฟลเดอร์นั้น ไม่ต้องแตกไฟล์`),
+      say(`Choose FeatherLux in the list. It starts with the ${lite ? "Low" : "High"} profile; the shader options have all five.`, `เลือก FeatherLux ในรายการ เริ่มต้นที่โปรไฟล์ ${lite ? "Low" : "High"} และเปลี่ยนเป็นระดับอื่นได้ครบทั้งห้าในตัวเลือกของเชดเดอร์`));
   }
   $("ticket-title").textContent = title;
   $("ticket-note").textContent = note;
@@ -409,7 +410,7 @@ function showTicket() {
   const release = list().find((r) => r.assets.some((a) => a.name === file)), asset = release?.assets.find((a) => a.name === file);
   const button = $("ticket-button"), usable = steps.length > 0;
   button.hidden = !usable || (!asset && releases !== "failed");
-  button.textContent = say("Download FeatherLux", "ดาวน์โหลด FeatherLux");
+  button.textContent = lite ? say("Download FeatherLux Lite", "ดาวน์โหลด FeatherLux Lite") : say("Download FeatherLux", "ดาวน์โหลด FeatherLux");
   button.href = asset ? asset.browser_download_url : `${RELEASES}/latest/download/${file}`;
   $("ticket-file").textContent = !usable || releases === null ? "" : asset ? `${file}, ${release.tag_name}, ${megabytes(asset.size)}`
     : releases === "failed" ? file : say("No file to download yet.", "ยังไม่มีไฟล์ให้ดาวน์โหลด");
