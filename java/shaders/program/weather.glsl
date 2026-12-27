@@ -31,7 +31,7 @@ flat out int vSnow;
 void main() {
     vec4 view = modelViewMatrix * vec4(vaPosition + chunkOrigin(), 1.0);
     vec3 scene = (gbufferModelViewInverse * view).xyz;
-    vPlace = scene + cameraPosition;
+    vPlace = vec3(scene.x, scene.y + cameraPosition.y, scene.z); // sideways from the camera, which keeps small steps exact
     vUV = (textureMatrix * vec4(vaUV0, 0.0, 1.0)).xy;
     vFade = vaColor.a;
     // The game shifts snow sideways and never rain, so whole numbers mean rain.
@@ -68,11 +68,11 @@ void main() {
         float turnX = dFdx(vUV.x);
         float turnY = dFdy(vUV.x);
         vec2 aside = (stepX * turnX + stepY * turnY) / max(turnX * turnX + turnY * turnY, 1.0e-9);
-        vec2 block = floor(vPlace.xz - aside * (vUV.x - 0.5));
+        vec2 block = floor(vPlace.xz - aside * (vUV.x - 0.5) + cameraPosition.xz);
         float seed = stormHash(mod(block, 512.0)) * 97.0;
         amount = rainSheet(vec2(vUV.x, vPlace.y), 3.0, 0.60, 14.0, pixel, 64.0, seed, stormForce()) * 0.42;
         // Sheets right in front of the eye would streak across the whole view.
-        amount *= smoothstep(1.0, 3.0, length(vPlace.xz - cameraPosition.xz));
+        amount *= smoothstep(1.0, 3.0, length(vPlace.xz));
     } else {
         amount = max(texture(gtexture, vUV).a, texture(gtexture, vUV * vec2(1.0, 0.8) + vec2(0.37, 0.61)).a * 0.8);
     }

@@ -39,6 +39,7 @@ uniform float viewHeight;
 #include "/lib/environment.glsl"
 #include "/lib/waving.glsl"
 #include "/lib/leaves.glsl"
+#include "/lib/wonders.glsl"
 #include "/lib/clouds.glsl"
 #ifdef FL_WATER
 #include "/lib/water.glsl"
@@ -54,7 +55,7 @@ out vec4 vTangent;
 flat out int vBlock;
 flat out vec3 vLightDir;
 flat out vec3 vSunDir;
-flat out vec3 vDirect;
+out vec3 vDirect; // with the shadow of the clouds, so it changes across a face
 flat out vec3 vAmbient;
 flat out vec3 vZenith;
 flat out vec3 vHorizon;
@@ -82,7 +83,8 @@ void main() {
     vec3 wave = waveOffset(vBlock, scene, at_midBlock / 64.0, topHalf, vLight.y);
 #if defined FL_WATER && defined WATER_WAVES
     // The surface may only sink below its resting height, so it never pokes out of the shore.
-    if (vBlock == BLOCK_WATER && at_midBlock.y < 0.0) {
+    // Full-height corners belong to a column with water above and stay, or gaps would open between its blocks.
+    if (vBlock == BLOCK_WATER && at_midBlock.y < 0.0 && at_midBlock.y > -31.5) {
         wave.y = swell(scene.xz + cameraPosition.xz).x * 0.8 - 0.030 * WAVE_HEIGHT * windForce();
         wave.y = min(wave.y, 0.01);
     }
@@ -94,6 +96,27 @@ void main() {
         wave = leaf - scene;
         vNormal = leafNormal;
         vTint.a = 1.0;
+    }
+#endif
+#if defined FL_OVERWORLD && defined WAVING_PLANTS
+    // Tips that lean into a gust show their pale side, so the wind can be seen running over a meadow.
+    if (topHalf && (vBlock == BLOCK_PLANT || vBlock == BLOCK_TALL_UPPER)) vTint.rgb *= 0.90 + 0.34 * gustAt(scene.xz + cameraPosition.xz) * vLight.y;
+#endif
+#if defined LAMP_FLICKER
+    // Flames are never quite still. Slow, small and different from place to place.
+    if (vLight.x > 0.0) vLight.x *= 0.985 + 0.045 * (softNoise(vec2(dot(scene + cameraPosition, vec3(0.031, 0.043, 0.037)), frameTimeCounter * 0.45)) - 0.5) * 2.0;
+#endif
+#if defined FL_OVERWORLD && SEASONS > 0
+    if (vBlock == BLOCK_LEAVES) vTint.rgb = seasonTint(vTint.rgb, scene.xz + cameraPosition.xz);
+#endif
+#if defined FL_OVERWORLD && defined FIREFLIES && !defined FL_WATER
+    vec3 fly = scene;
+    float flyGlow;
+    int life = vBlock == BLOCK_PLANT ? meadowLife(fly, at_midBlock / 64.0, vUV, mc_midTexCoord, vLight.y, toWorldDir(sunPosition).y, flyGlow) : 0;
+    if (life != 0) {
+        wave = fly - scene;
+        vBlock = life;
+        vTint.a = flyGlow;
     }
 #endif
     scene += wave;
@@ -129,7 +152,7 @@ void main() {
 out vec4 outColor0;
 out vec4 outColor1;
 #if defined FL_TERRAIN && !defined FL_WATER
-// Light given off, and in alpha how pale the surface is (below 0.5, water marks itself with 1).
+// Light given off, and in alpha how pale the surface is (up to 0.45, lava LAVA_MARK, water 1).
 out vec4 outColor2;
 #endif
 
@@ -142,7 +165,7 @@ in vec4 vTangent;
 flat in int vBlock;
 flat in vec3 vLightDir;
 flat in vec3 vSunDir;
-flat in vec3 vDirect;
+in vec3 vDirect;
 flat in vec3 vAmbient;
 flat in vec3 vZenith;
 flat in vec3 vHorizon;
@@ -164,6 +187,7 @@ uniform float wetness;
 #include "/lib/shadow.glsl"
 #include "/lib/lighting.glsl"
 #include "/lib/rain.glsl"
+#include "/lib/wonders.glsl"
 #ifdef FL_WATER
 #include "/lib/water.glsl"
 #endif
@@ -178,6 +202,23 @@ void main() {
     if (isBolt(vTint)) {
         outColor0 = boltLight();
         outColor1 = vec4(0.0);
+        return;
+    }
+#endif
+#if defined FL_TERRAIN && !defined FL_WATER && defined FL_OVERWORLD && defined FIREFLIES
+    if (vBlock >= FIREFLY && vBlock <= BUTTERFLY) {
+        vec4 wings = vBlock == BUTTERFLY ? butterfly(vUV, vTint.a) : vec4(1.0);
+        if (wings.a < 0.5 || (vBlock != BUTTERFLY && dot(vUV, vUV) > 1.0)) discard;
+        if (vBlock != FIREFLY) {
+            outColor0 = vec4(wings.rgb * (vDirect * 0.30 + vAmbient * 0.70), 1.0);
+            outColor1 = vec4(0.5, 0.5, 0.0, 1.0);
+            outColor2 = vec4(0.0);
+            return;
+        }
+        vec3 light = fireflyLight(vUV, vTint.a);
+        outColor0 = vec4(light, 1.0);
+        outColor1 = vec4(0.5, 0.5, 0.0, 1.0);
+        outColor2 = vec4(light / 8.0, 0.0);
         return;
     }
 #endif
@@ -243,7 +284,7 @@ void main() {
         float dist = length(vScene);
         vec3 wave = normal;
         if (abs(normal.y) > 0.5) {
-            wave = waterNormal(vScene.xz + cameraPosition.xz, dist);
+            wave = waterNormal(vScene.xz + cameraPosition.xz, dist, length(fwidth(vScene.xz)));
 #if defined FL_OVERWORLD && defined RAIN_SPLASHES
             float wet = rainStrength * flRain * smoothstep(0.88, 0.96, vLight.y) * smoothstep(26.0, 8.0, dist);
             if (wet > 0.01) {
@@ -295,7 +336,7 @@ void main() {
     const float LAMP_SHARE = 0.30;
 #endif
     float share = (vBlock >= BLOCK_ORE && vBlock <= BLOCK_STEM) ? 2.4 : LAMP_SHARE;
-    outColor2 = vec4(s.albedo * s.emission * share / 8.0, luminance(s.albedo) * 0.45);
+    outColor2 = vec4(s.albedo * s.emission * share / 8.0, vBlock == BLOCK_LAVA ? LAVA_MARK : luminance(s.albedo) * 0.45);
 #endif
 #endif
 }

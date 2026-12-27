@@ -67,6 +67,31 @@ To take a release back, delete it on GitHub; the website then offers the one bef
 | Skip faint reflections on polished blocks | composite in the End 0.64 → 0.57 | No, small gain and it changes the picture |
 | `gbuffers_terrain_solid` without `discard` | not tried | No, OptiFine does not use that program |
 
+Second round, after 1.0.0. The clock of the card drifts by up to 10%, so old and new were drawn in turn and compared round by round. Percent of the pass, HIGH, simulator with hidden back faces:
+
+| Idea | Pass | Kept |
+|---|---|---|
+| Water and air in one pass (now `composite1`, shafts moved to `composite`) | both together -12% at noon, -6% at a lake | Yes |
+| Land below the clouds does not read the cloud buffer | deferred1 -7% at noon, -13% in a forest | Yes |
+| Sky pixels do not read glow and corner shade | deferred1 -7% at noon | Yes |
+| Second sky colour only near the edge of the loaded world | air -5% | Yes |
+| Bloom blur with five smooth lookups instead of nine | composite4 and 5 -19% | Yes |
+| Hand found by its depth instead of two more depth buffers | composite3 -8 to -11% | Yes |
+| Lava searched once per picture, in the vertex stage of `final` | final 0.63 → 0.40 where there is none, part of the new hot air | Yes |
+| TAA writes one full-size buffer instead of two (`picture.glsl`) | composite3 -2 to -3%, mipmaps -6 to -8%, one write of 16 MB less per frame at 1080p | Yes |
+| Corner shade carries its own distance, so the backdrop reads no depth around it (3 MB more) | deferred1 -11% at noon, -18% in a forest | Yes |
+| Pixels read straight, without the smooth filter, by TAA and by the backdrop | composite3 -12%, deferred1 -7 to -11% | Yes |
+| The same for the pixel in the middle in `water`, `taa` and `backdrop` | -2 to +5% | No, noise |
+| Light shafts carry their own distance | composite1 -5% | No, hard edges and bright dots between leaves |
+| Shadow lookups stop after three instead of four | terrain -1 to -3% | No, it changes the picture |
+| Normals in 10 instead of 16 bits | no change | No, it changes the picture |
+| No wind maths for still blocks in the shadow pass, corner shade frame built once | -1 to +2% | No, noise |
+| Fewer varyings in the terrain, simpler shadow projection, `textureLod` for shadows, stop when four shadow lookups nearly agree | -5 to +3% | No, noise |
+| Early exits in the clouds, closed formula for the mist, other rotation in the half-size pass, cheaper steps of the reflections, reflections skipped where unseen under water, rain sheets skipped near the eye | -4 to +6% | No, noise |
+| Glow lookups dropped before reading the normal, whole levels of the glow buffer | deferred -3 to +6% | No, noise |
+
+Whole frame against 1.0.0 with every new sight on: noon -6%, forest -5%, lake -5%, downpour -6%, Nether -4%, the End -10%, ores -10%, LOW -4 to -6%. To time 1.0.0 again, add `composite2` to the passes in `render_scene.py`; it drew the air there. The new sights alone cost 1.5% at noon, 2% at a glowing shore, 5% on a night with fireflies and 11% in the Nether (hot air). Motion blur costs 10% while the view turns.
+
 ## Game tests
 
 Test 1.21 and the newest OptiFine version, then the newest Iris. After loading, search `.minecraft/logs/latest.log` for `[Shaders]` with `error`, `invalid` or `warning`; for Iris search for `Iris`.
@@ -80,4 +105,11 @@ Test 1.21 and the newest OptiFine version, then the newest Iris. After loading, 
 | Snowy plains | midnight | Aurora here, none in a desert |
 | Cave with ores | any | Ores glow softly, caves are dark but not black |
 | All five Nether biomes, the End | any | Shadows, own colours, black hole with a turning ring |
+| Plains after `/weather clear` | `/time set 1000`, back to the sun | Rainbow for about a minute and a half, more mist |
+| Meadow with grass | noon, then midnight | Butterflies and seeds, then fireflies; none in rain or a desert |
+| Warm shore | midnight | Blue lights along the edge of the water |
+| Oak forest | `/time add 192000` (one season), four times | Leaves turn autumn, winter, spring, summer; spruce and cherry stay |
+| Lava lake, Nether | any | The view above lava shimmers, a held item does not |
+| Clear night, sky in view | several nights | A shooting star now and then, many on rare nights |
+| Behind a waterfall | any | No moving slits between the blocks |
 | Each profile | noon | Loads without an error; note the frame rate |

@@ -38,7 +38,7 @@ float noise3(vec3 p) {
     vec3 cell = floor(p);
     vec3 f = p - cell;
     f = f * f * (3.0 - 2.0 * f);
-    vec2 uv = cell.xy + vec2(37.0, 17.0) * cell.z + f.xy + 0.5;
+    vec2 uv = cell.xy + vec2(37.0, 17.0) * mod(cell.z, 256.0) + f.xy + 0.5;
     vec2 layers = textureLod(noisetex, uv / 256.0, 0.0).rg;
     return mix(layers.x, layers.y, f.z);
 }
@@ -75,7 +75,7 @@ vec3 stars(vec3 d, float amount) {
 #ifdef FL_END
 // Folds of violet and pale green gas that drift over a deep void, with stars behind.
 vec3 endVeil(vec3 dir) {
-    float t = frameTimeCounter * 0.024;
+    float t = (1800.0 - abs(frameTimeCounter - 1800.0)) * 0.024; // there and back, so the clock can start anew
     vec3 p = dir * 2.3 + vec3(t, 0.0, -t);
     // The folds move against the drift, so the gas changes its shape on the way.
     vec3 q = p * 1.4 - vec3(t, t, -t) * 1.9;
@@ -102,7 +102,7 @@ float ringGas(vec2 at, float radius) {
         float turn = (part - 0.5) * TURN * speed;
         float c = cos(turn), s = sin(turn);
         vec2 ring = vec2(c * at.x + s * at.y, c * at.y - s * at.x) / radius;
-        float seed = (floor(clock) + float(i) * 0.5) * 7.3;
+        float seed = (mod(floor(clock), 300.0) + float(i) * 0.5) * 7.3;
         float gas = noise3(vec3(ring * 3.0, radius * 1.1 + seed)) * 0.6 + noise3(vec3(ring * 6.0, radius * 5.0 + seed)) * 0.4;
         sum += (gas - 0.5) * share;
         squares += share * share;

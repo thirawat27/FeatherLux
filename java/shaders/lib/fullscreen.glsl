@@ -13,10 +13,28 @@ out vec2 vUV;
 #include "/lib/screenlight.glsl"
 #endif
 
+#ifdef FL_SEND_HEAT
+uniform sampler2D colortex2;
+flat out float vHeat;
+
+// 0..1, how much lava the picture holds, from a coarse grid. Without any the last pass need not look for hot air.
+float lavaInView() {
+    float found = 0.0;
+    for (int i = 0; i < 384; i++) {
+        vec2 at = (vec2(float(i - (i / 24) * 24), float(i / 24)) + 0.5) / vec2(24.0, 16.0);
+        if (abs(textureLod(colortex2, at, 0.0).a - LAVA_MARK) < 0.005) found += 1.0;
+    }
+    return smoothstep(0.0, 6.0, found);
+}
+#endif
+
 void main() {
     vUV = vaUV0;
 #ifdef FL_SEND_LIGHT
     sendEnvironment();
 #endif
     gl_Position = projectionMatrix * modelViewMatrix * vec4(vaPosition, 1.0);
+#ifdef FL_SEND_HEAT
+    vHeat = lavaInView();
+#endif
 }

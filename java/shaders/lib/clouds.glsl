@@ -11,8 +11,19 @@ const float CLOUD_DEPTH = 120.0;
 #endif
 const float CLOUD_TILE = 4096.0; // blocks until the pattern repeats
 
+// The clock starts anew every hour. By then the pattern has moved whole tiles, so it does not jump.
 vec2 cloudDrift() {
-    return -WIND_DIR * frameTimeCounter * 2.6;
+    return -vec2(2.0, 1.0) * CLOUD_TILE / 3600.0 * frameTimeCounter;
+}
+
+// Pattern values below this are blue sky. Fair days have fewer clouds.
+float clearSky() {
+#ifdef FL_OVERWORLD
+    float fair = (flFair - 0.5) * 0.16;
+#else
+    float fair = 0.0;
+#endif
+    return mix(0.56 + fair, 0.08, rainStrength) - (CLOUD_COVER - 1.0) * 0.30;
 }
 
 #if CLOUDS == 3
@@ -22,7 +33,7 @@ const float CLOUD_CELL = 22.0;
 float cellCover(vec2 cell) {
     vec2 uv = (cell + 0.5) * CLOUD_CELL / CLOUD_TILE;
     float n = softNoise(uv) * 0.60 + softNoise(uv * 4.0 + 0.37) * 0.40;
-    return step(mix(0.56, 0.08, rainStrength) - (CLOUD_COVER - 1.0) * 0.30, n);
+    return step(clearSky(), n);
 }
 
 float blockCover(vec2 world) {
@@ -42,8 +53,7 @@ float cloudCover(vec2 world) {
 #else
     vec2 uv = (world + cloudDrift()) / CLOUD_TILE;
     float n = softNoise(uv) * 0.62 + softNoise(uv * 4.0 + 0.37) * 0.38;
-    float clear = mix(0.56, 0.08, rainStrength) - (CLOUD_COVER - 1.0) * 0.30;
-    return n - clear;
+    return n - clearSky();
 #endif
 }
 

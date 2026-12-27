@@ -33,7 +33,7 @@ vec3 stars(vec3 d, float amount) {
 #ifdef FL_END
 // Folds of violet and pale green gas that drift over a deep void, with stars behind.
 vec3 endVeil(vec3 dir) {
-    float t = frameTimeCounter * 0.024;
+    float t = (1800.0 - abs(frameTimeCounter - 1800.0)) * 0.024; // there and back, so the clock can start anew
     vec3 p = dir * 2.3 + vec3(t, 0.0, -t);
     // The folds move against the drift, so the gas changes its shape on the way.
     vec3 q = p * 1.4 - vec3(t, t, -t) * 1.9;
@@ -60,7 +60,7 @@ float ringGas(vec2 at, float radius) {
         float turn = (part - 0.5) * TURN * speed;
         float c = cos(turn), s = sin(turn);
         vec2 ring = vec2(c * at.x + s * at.y, c * at.y - s * at.x) / radius;
-        float seed = (floor(clock) + float(i) * 0.5) * 7.3;
+        float seed = (mod(floor(clock), 300.0) + float(i) * 0.5) * 7.3;
         float gas = noise3(vec3(ring * 3.0, radius * 1.1 + seed)) * 0.6 + noise3(vec3(ring * 6.0, radius * 5.0 + seed)) * 0.4;
         sum += (gas - 0.5) * share;
         squares += share * share;
@@ -170,8 +170,10 @@ vec3 celestial(vec3 dir, Environment env) {
         total += tint * (1.10 * exp(-outside * 3.2) + 0.55 * exp(-outside * 0.75)) * smoothstep(0.92, 1.0, edge) * up;
     } else {
         // A big round moon with dark seas and bright craters.
-        const float SIZE = 0.072;
-        vec2 face = turned.yz / -turned.x / SIZE;
+        // Some hazy nights near full moon have a bigger, amber one.
+        float amber = smoothstep(0.80, 0.90, flHazy) * smoothstep(0.5, 0.9, abs(float(moonPhase) - 4.0) / 4.0);
+        float size = 0.072 * (1.0 + 0.35 * amber);
+        vec2 face = turned.yz / max(-turned.x, 0.0001) / size;
         float edge = length(face);
         // The lit side follows the moon phase like light on a ball.
         float angle = float(moonPhase) * FL_PI * 0.25;
@@ -183,21 +185,16 @@ vec3 celestial(vec3 dir, Environment env) {
         float ground = mix(0.42, 1.0, smoothstep(0.40, 0.58, seas)) * (0.80 + 0.40 * grain);
         float rimmed = 0.80 + 0.20 * ball.z;
         float phase = 0.35 + 0.65 * abs(float(moonPhase) - 4.0) / 4.0;
-        vec3 silver = mix(MOON, vec3(1.0), 0.62);
+        vec3 silver = mix(mix(MOON, vec3(1.0), 0.62), vec3(1.05, 0.58, 0.26), amber);
         total += silver * (0.03 + 2.7 * lit * ground * rimmed) * smoothstep(1.0, 0.96, edge) * night;
         // Halo: a tight shine and a wide blue breath.
         float outside = max(edge - 1.0, 0.0);
-        vec3 blue = MOON * vec3(0.45, 0.80, 1.35);
+        vec3 blue = mix(MOON * vec3(0.45, 0.80, 1.35), vec3(0.62, 0.34, 0.16), amber);
         total += blue * (0.42 * exp(-outside * 2.0) + 0.075 * exp(-outside * 0.42)) * phase * night * smoothstep(0.90, 1.0, edge);
     }
     return total * rise * clear;
 #endif
 }
-
-#if defined FL_OVERWORLD && defined AURORA
-// 0..1, defined in shaders.properties: 1 in snowy and frozen biomes, fading over a few seconds.
-uniform float flCold;
-#endif
 
 // Hanging curtains, brightest at the lower hem. Only on clear nights in icy lands.
 vec3 aurora(vec3 dir, float noise, Environment env) {
@@ -205,7 +202,7 @@ vec3 aurora(vec3 dir, float noise, Environment env) {
     float night = smoothstep(-0.12, -0.32, env.sunDir.y) * (1.0 - rainStrength) * flCold;
     if (night <= 0.0 || dir.y < 0.04) return vec3(0.0);
     vec3 total = vec3(0.0);
-    float t = frameTimeCounter * 0.0011;
+    float t = frameTimeCounter / 900.0; // whole turns when the clock starts anew
     for (int i = 0; i < 14; i++) {
         float h = (float(i) + noise) / 14.0;
         vec2 p = dir.xz / (dir.y + 0.06) * (1.0 + h * 0.55) * 0.075;

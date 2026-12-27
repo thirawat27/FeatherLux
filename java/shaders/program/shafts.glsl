@@ -39,7 +39,6 @@ void main() {
     float reach = min(dist, wet ? 40.0 : shadowDistance * 0.92);
 
     Environment env = sentEnvironment();
-    float hour = hourMist(env);
     float noise = movingNoise(gl_FragCoord.xy);
     vec3 start = (shadowProjection * (shadowModelView * vec4(0.0, 0.0, 0.0, 1.0))).xyz;
     vec3 along = (shadowProjection * (shadowModelView * vec4(dir, 0.0))).xyz;
@@ -58,7 +57,7 @@ void main() {
 #ifdef FL_END
         float thick = 0.0005;
 #else
-        float thick = wet ? 0.020 : mistAt(world.y, hour) + 0.0009;
+        float thick = wet ? 0.020 : mistAt(world.y, env.mist) + 0.0009;
 #endif
 
         if (lit > 0.0) {

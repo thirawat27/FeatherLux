@@ -20,7 +20,7 @@ const int colortex3Format = R11F_G11F_B10F;
 const int colortex4Format = RGBA16F;
 const int colortex5Format = R16F;
 const int colortex6Format = RGBA16F;
-const int colortex7Format = R8;
+const int colortex7Format = RG16F;
 */
 const vec4 colortex0ClearColor = vec4(0.0, 0.0, 0.0, 1.0);
 const vec4 colortex1ClearColor = vec4(0.5, 0.5, 0.0, 0.0);
@@ -155,7 +155,7 @@ void main() {
         shade = mix(cornerShade(view, normal, noise), 1.0, smoothstep(50.0, 90.0, dist));
     }
 #endif
-    outColor1 = vec4(shade);
+    outColor1 = vec4(shade, flIsSky(depth) ? -1.0 : min(-view.z, 60000.0), 0.0, 1.0); // with its distance, -1 for sky
 }
 
 #endif

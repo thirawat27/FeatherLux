@@ -163,12 +163,12 @@ PROGRAMS = {
     "gbuffers_hand_water": ("world", ["FL_ENTITY"]),
     "deferred": ("half", []),
     "deferred1": ("backdrop", []),
-    "composite": ("water", []),
-    "composite1": ("shafts", []),
-    "composite2": ("air", []),
+    "composite": ("shafts", []),
+    "composite1": ("water", []),
     "composite3": ("taa", []),
     "composite4": ("bloom", ["FL_BLOOM_FIRST"]),
     "composite5": ("bloom", []),
+    "composite6": ("motion", []),
     "final": ("final", []),
 }
 DIMENSIONS = {"": None, "world-1": "FL_NETHER", "world1": "FL_END"}
@@ -179,7 +179,7 @@ SUN_PATH = {"": -30.0, "world-1": -30.0, "world1": -69.0}
 def build_programs():
     for folder, dimension in DIMENSIONS.items():
         for name, (body, switches) in PROGRAMS.items():
-            if dimension == "FL_NETHER" and name in ("shadow", "composite1"):
+            if dimension == "FL_NETHER" and name in ("shadow", "composite"):
                 continue  # no light in the sky, so no shadow map and no shafts
             for extension, stage in (("vsh", "FL_VERTEX"), ("fsh", "FL_FRAGMENT")):
                 defines = [stage] + ([dimension] if dimension else []) + switches

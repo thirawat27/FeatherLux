@@ -30,7 +30,9 @@ uniform float viewHeight;
 #include "/lib/environment.glsl"
 #include "/lib/screenlight.glsl"
 #include "/lib/space.glsl"
+#include "/lib/clouds.glsl"
 #include "/lib/sky.glsl"
+#include "/lib/wonders.glsl"
 
 void main() {
     vec3 colour = texture(colortex0, vUV).rgb;
@@ -43,24 +45,32 @@ void main() {
     vec2 spot = vUV * size - 0.5;
     vec2 base = floor(spot);
     vec2 f = spot - base;
+#ifdef FL_OVERWORLD
+    // Land below the clouds has none in front of it.
+    bool cloudy = sky || cameraPosition.y + max(sceneFromView(viewFromScreen(vUV, depth)).y, 0.0) > CLOUD_BASE;
+#else
+    const bool cloudy = false;
+#endif
     vec4 cloud = vec4(0.0);
     vec3 glow = vec3(0.0);
     float shade = 0.0;
     float total = 0.0;
     for (int i = 0; i < 4; i++) {
         vec2 corner = vec2(float(i - (i / 2) * 2), float(i / 2));
-        vec2 uv = (base + corner + 0.5) / size;
-        float there = textureLod(depthtex0, uv, 0.0).r;
+        ivec2 at = clamp(ivec2(base + corner), ivec2(0), ivec2(size) - 1);
+        vec2 dim = texelFetch(colortex7, at, 0).rg; // shade, distance or -1 for sky
         vec2 share = mix(1.0 - f, f, corner);
         float weight = share.x * share.y + 0.001;
-        if (flIsSky(there) != sky) weight *= 0.0005;
-        else if (!sky) weight /= 0.02 + abs(linearDepth(there) - own) / own;
-        cloud += textureLod(colortex4, uv, 0.0) * weight;
-        glow += textureLod(colortex3, uv, 0.0).rgb * weight;
-        shade += textureLod(colortex7, uv, 0.0).r * weight;
+        if ((dim.g < 0.0) != sky) weight *= 0.0005;
+        else if (!sky) weight /= 0.02 + abs(dim.g - own) / own;
+        if (cloudy) cloud += texelFetch(colortex4, at, 0) * weight;
+        if (!sky) {
+            glow += texelFetch(colortex3, at, 0).rgb * weight;
+            shade += dim.r * weight;
+        }
         total += weight;
     }
-    cloud /= total;
+    cloud = cloudy ? cloud / total : vec4(0.0, 0.0, 0.0, 1.0);
     shade /= total;
     glow /= total;
 
@@ -68,6 +78,10 @@ void main() {
         vec3 dir = normalize(sceneFromView(viewFromScreen(vUV, 1.0)));
         Environment env = sentEnvironment();
         colour += skyGradient(dir, env.zenith, env.horizon, env.glow, env.sunDir) + celestial(dir, env);
+#if defined FL_OVERWORLD && defined SHOOTING_STARS
+        float night = smoothstep(-0.06, -0.20, env.sunDir.y) * (1.0 - rainStrength);
+        if (night > 0.0) colour += shootingStar(dir) * night;
+#endif
     } else {
 #ifdef SSAO
         // Bright, sunlit pixels keep more of their light.

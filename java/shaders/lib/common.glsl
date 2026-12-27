@@ -3,6 +3,8 @@
 #define FL_COMMON
 
 const float FL_PI = 3.14159265;
+// Alpha of the glow buffer where lava is; other solid surfaces stay below, water has 1.
+const float LAVA_MARK = 0.48;
 
 float saturate(float x) { return clamp(x, 0.0, 1.0); }
 vec3 saturate(vec3 x) { return clamp(x, vec3(0.0), vec3(1.0)); }

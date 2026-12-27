@@ -55,6 +55,14 @@ SCENES = {
     "sun": ("", 0.085, {"yaw": 104, "up": -20}),
     "forest": ("", 0.055, {"world": "forest", "eye": (31.0, 11.6, 46.6), "yaw": 88, "up": -7}),
     "coast": ("", 0.150, {"world": "coast", "eye": (12.0, 14.5, 68.0), "yaw": 40, "up": 1}),
+    "rainbow": ("", 0.045, {"yaw": -76, "up": -14, "after": 1.0}),
+    "meadow": ("", 0.150, {"yaw": 20, "life": 1.0}),
+    "fireflies": ("", 0.600, {"yaw": 20, "life": 1.0}),
+    "shoreglow": ("", 0.640, {"lake": True, "fair": 0.8}),
+    "ambermoon": ("", 0.567, {"moon": True, "yaw": 78, "up": -3, "hazy": 1.0}),
+    "autumn": ("", 0.120, {"world": "forest", "eye": (31.0, 11.6, 46.6), "yaw": 88, "up": -7, "day": 10}),
+    "meteor": ("", 0.720, {"up": -30, "meteor": True}),
+    "turning": ("", 0.150, {"yaw": 20, "turning": 1.5}),
     "endland": ("world1_", 0.25, {"world": "end", "tilt": -69, "eye": (78.0, 20.0, 80.0), "yaw": -40, "up": 12, "lift": 50.0}),
 }
 RELIEF_NEAR, RELIEF_REACH = 0.3, 400.0  # blocks; docs/assets/scene.js uses the same numbers
@@ -310,6 +318,11 @@ def shift(x, y, z):
     return m
 
 
+# Name in the pack -> channels, moderngl type, OpenGL internal format.
+FORMATS = {"RGBA16F": (4, "f2", 0x881A), "RGBA16": (4, "nu2", 0x805B), "RGB10_A2": (4, "f1", 0x8059), "R11F_G11F_B10F": (3, "f2", 0x8C3A),
+           "RG16F": (2, "f2", 0x822F), "R16F": (1, "f2", 0x822D), "R8": (1, "f1", 0x8229)}
+
+
 class Simulator:
     LAYOUT = "3f 4f 2f 2f 3f 3f 2f 3f 4f"
     NAMES = ["vaPosition", "vaColor", "vaUV0", "vaUV2", "vaNormal", "mc_Entity", "mc_midTexCoord", "at_midBlock", "at_tangent"]
@@ -327,7 +340,8 @@ class Simulator:
         self.rain.filter = moderngl.NEAREST, moderngl.NEAREST
         self.white = gl.texture((1, 1), 4, bytes([255] * 4))
         half = (WIDTH // 2, HEIGHT // 2)
-        kinds = {0: (4, "f2"), 1: (4, "nu2"), 2: (4, "nu2"), 3: (4, "f2"), 4: (4, "f2"), 5: (4, "f2"), 6: (4, "f2"), 7: (4, "f1")}
+        # The formats and sizes the pack asks for.
+        kinds = {int(i): FORMATS[k] for i, k in re.findall(r"const int colortex(\d)Format = (\w+);", (self.shaders / "deferred.fsh").read_text(encoding="utf-8"))}
         # Every buffer has two copies that swap after a pass writes them, like in OptiFine.
         self.buffers = {i: [self.make_buffer(half if i in (3, 4, 5, 7) else (WIDTH, HEIGHT), k) for _ in range(2)]
                         for i, k in kinds.items()}
@@ -347,9 +361,8 @@ class Simulator:
         self.programs = {}
 
     def make_buffer(self, size, kind):
-        channels, dtype = kind
-        formats = {"nu2": 0x805B}  # RGBA16
-        texture = self.gl.texture(size, channels, dtype=dtype, internal_format=formats.get(dtype))
+        channels, dtype, internal = kind
+        texture = self.gl.texture(size, channels, dtype=dtype, internal_format=internal)
         texture.filter = moderngl.LINEAR, moderngl.LINEAR
         texture.repeat_x = texture.repeat_y = False
         return texture
@@ -432,12 +445,26 @@ class Simulator:
                     rows.append([*corners[i][:3], 1, 1, 1, fade, *corners[i][3:]])
         return self.gl.buffer(np.array(rows, "f4").tobytes())
 
+    @staticmethod
+    def storm_hash(x, y):
+        q = np.modf(np.array([x, y, x]) * 0.1031)[0]
+        q += np.dot(q, q[[1, 2, 0]] + 33.33)
+        return math.modf((q[0] + q[1]) * q[2])[0]
+
+    def meteor_time(self, view):
+        """Clock time at which shootingStar() in lib/wonders.glsl draws closest to the middle of the picture."""
+        noise, best = self.storm_hash, []
+        for turn in range(1, 299):
+            if noise(turn, 43.0) <= 0.55:
+                heading, height = noise(turn, 47.0) * 2 * math.pi, 0.35 + 0.40 * noise(turn, 53.0)
+                flat = math.sqrt(1 - height * height)
+                start = np.array([math.cos(heading) * flat, height, math.sin(heading) * flat])
+                best.append((np.dot(start, view[2, :3]), turn * 12.0 + 10.8 * noise(turn, 41.0) + 0.55))
+        return min(best)[1]
+
     def strike_time(self, wanted, view, moment):
         """Clock time at which farStrike() in lib/storm.glsl is `moment` seconds old, closest to where the camera looks."""
-        def noise(x, y):
-            q = np.modf(np.array([x, y, x]) * 0.1031)[0]
-            q += np.dot(q, q[[1, 2, 0]] + 33.33)
-            return math.modf((q[0] + q[1]) * q[2])[0]
+        noise = self.storm_hash
         ahead = -view[2, :3]
         heading, best = math.atan2(ahead[2], ahead[0]) + wanted, []
         for turn in range(20, 1100):
@@ -492,6 +519,8 @@ class Simulator:
         rain = options.get("rain", 0.0)
         sheets = self.rain_sheets(self.blocks[world_name], eye, options.get("lift", 57.0)) if rain and not options.get("dry") else None
         clock = self.strike_time(options.get("aside", 0.25), view, options["strike"]) if "strike" in options else 60.0
+        if options.get("meteor"):
+            clock = self.meteor_time(view)
         values = {
             "modelOffset": tuple(-eye), "chunkOffset": tuple(-eye), "textureMatrix": np.eye(4),
             "colorModulator": (1, 1, 1, 1), "alphaTestRef": 0.1, "entityColor": (0, 0, 0, 0),
@@ -501,6 +530,9 @@ class Simulator:
             "blindness": 0.0, "nightVision": 0.0, "screenBrightness": 0.5, "cameraPosition": tuple(camera),
             "previousCameraPosition": tuple(camera), "eyeBrightnessSmooth": (0, 0 if options.get("mine") else 240), "flCold": options.get("cold", 0.0),
             "flRain": float(not options.get("dry")), "flFlash": options.get("flash", 0.0), "flStorm": float("strike" in options and not options.get("calm")),
+            "flAfterRain": max(rain, options.get("after", 0.0)), "flFireflies": options.get("life", 0.0), "worldDay": options.get("day", 0),
+            "worldTime": int(angle * 24000), "frameTime": 1 / 60, "flDry": options.get("dry air", 0.0), "flHumid": options.get("humid", 0.0),
+            "flHazy": options.get("hazy", 0.5), "flFair": options.get("fair", 0.5),
             "flThunder": float("strike" in options or bool(options.get("thunder"))),
             **{n: float(options.get("biome") == n) for n in ("flCrimson", "flWarped", "flSoul", "flAsh")},
             "gbufferModelView": view, "gbufferModelViewInverse": np.linalg.inv(view), "gbufferPreviousModelView": view,
@@ -523,9 +555,11 @@ class Simulator:
                 return
             gl.disable(moderngl.DEPTH_TEST)
             ids = [] if target else self.targets(prefix + name)
-            for i in re.findall(r"colortex(\d)MipmapEnabled = true", (self.shaders / f"{prefix}{name}.fsh").read_text(encoding="utf-8")):
-                if i == "0" and "4" not in name:
-                    continue  # behind an #ifdef that is off in this program
+            code = (self.shaders / f"{prefix}{name}.fsh").read_text(encoding="utf-8")
+            smooth = re.search(r"(?m)^#define TAA\b", code) is not None
+            for i in re.findall(r"colortex(\d)MipmapEnabled = true", code):
+                if name == "composite5" or i == ("0" if smooth else "6"):
+                    continue  # behind an #ifdef that is off here
                 texture = self.buffers[int(i)][0]
                 timed("mipmaps", texture.build_mipmaps)
                 texture.filter = moderngl.LINEAR_MIPMAP_LINEAR, moderngl.LINEAR
@@ -540,6 +574,9 @@ class Simulator:
 
         for index in range(FRAMES):
             values.update(frameCounter=index, frameTimeCounter=clock + (index - FRAMES) / 60)
+            if "turning" in options:  # degrees the view has turned since the last picture
+                a = math.radians(options["turning"])
+                values["gbufferPreviousModelView"] = view @ np.array([[math.cos(a), 0, math.sin(a), 0], [0, 1, 0, 0], [-math.sin(a), 0, math.cos(a), 0], [0, 0, 0, 1]])
             world = {**values, "modelViewMatrix": view, "projectionMatrix": projection}
             gl.enable(moderngl.DEPTH_TEST)
             gl.disable(moderngl.CULL_FACE)
@@ -581,14 +618,15 @@ class Simulator:
                 timed("weather", lambda: self.draw(prefix + "gbuffers_weather", sheets, {**world, **units}, "3f 4f 2f", self.NAMES[:3]))
                 gl.blend_func = moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA
             gl.disable(moderngl.BLEND)
-            for name in ("composite", "composite1", "composite2", "composite3", "composite4", "composite5"):
+            for name in ("composite", "composite1", "composite3", "composite4", "composite5", "composite6"):
                 full_screen(name)
             full_screen("final", self.shown)
         if gl.error != "GL_NO_ERROR":
             raise RuntimeError(gl.error)
-        hdr = np.frombuffer(gl.framebuffer([self.buffers[0][0]]).read(components=3, dtype="f2"), "f2")
-        if not np.isfinite(hdr).all():
-            raise RuntimeError("The frame holds NaN or infinite values")
+        for i in (0, 6):  # the picture, and the one TAA keeps
+            hdr = np.frombuffer(gl.framebuffer([self.buffers[i][0]]).read(components=3, dtype="f2"), "f2")
+            if not np.isfinite(hdr).all():
+                raise RuntimeError(f"colortex{i} holds NaN or infinite values")
         self.camera = view[:3, :3], projection
         return Image.frombytes("RGB", (WIDTH, HEIGHT), self.shown.read(components=3)).transpose(Image.FLIP_TOP_BOTTOM)
 

@@ -1,4 +1,5 @@
-// FeatherLux - water colour, bending, mirror image and wet ground.
+// FeatherLux - water colour, bending, mirror image and wet ground, then mist, distance haze and sun shafts
+// in front of everything. One pass for both, because every full-screen pass costs a copy of the picture.
 
 #include "/lib/settings.glsl"
 #include "/lib/compat.glsl"
@@ -22,7 +23,11 @@ uniform sampler2D colortex1;
 uniform sampler2D colortex2;
 uniform sampler2D depthtex0;
 uniform sampler2D depthtex1;
-uniform int isEyeInWater;
+#if defined FL_SHADOWS && defined VOLUMETRIC_LIGHT
+uniform sampler2D colortex5;
+#endif
+uniform float viewWidth;
+uniform float viewHeight;
 
 #include "/lib/noise.glsl"
 #include "/lib/environment.glsl"
@@ -33,6 +38,8 @@ uniform int isEyeInWater;
 #include "/lib/clouds.glsl"
 #include "/lib/water.glsl"
 #include "/lib/reflection.glsl"
+#include "/lib/fog.glsl"
+#include "/lib/wonders.glsl"
 
 vec3 mirroredSky(vec3 dir, float noise, Environment env) {
     vec3 sky = skyGradient(dir, env.zenith, env.horizon, env.glow, env.sunDir);
@@ -44,6 +51,42 @@ vec3 mirroredSky(vec3 dir, float noise, Environment env) {
     sky = sky * cloud.a + cloud.rgb;
 #endif
     return sky;
+}
+
+// The air between the eye and the finished surface.
+vec3 throughAir(vec3 colour, float depth) {
+    vec3 scene = sceneFromView(viewFromScreen(vUV, depth));
+    Environment env = sentEnvironment();
+    colour = applyAir(colour, scene, flIsSky(depth), env);
+#if defined FL_OVERWORLD && defined RAINBOW
+    if (isEyeInWater == 0) {
+        float dist = length(scene);
+        colour += rainbow(scene / dist, flIsSky(depth) ? 1.0e6 : dist, env) * smoothstep(0.1, 0.6, float(eyeBrightnessSmooth.y) / 240.0);
+    }
+#endif
+
+#if defined FL_SHADOWS && defined VOLUMETRIC_LIGHT
+    vec2 pixel = 2.0 / vec2(viewWidth, viewHeight);
+    float own = linearDepth(depth);
+    float caught = 0.0;
+    float total = 0.0;
+    for (int i = 0; i < 5; i++) {
+        vec2 corner = i == 0 ? vec2(0.0) : vec2(i < 3 ? -0.8 : 0.8, i == 1 || i == 3 ? -0.8 : 0.8);
+        vec2 uv = vUV + corner * pixel;
+        float there = linearDepth(textureLod(depthtex0, uv, 0.0).r);
+        float weight = 1.0 / (0.03 + abs(there - own) / own);
+        caught += textureLod(colortex5, uv, 0.0).r * weight;
+        total += weight;
+    }
+    caught /= total;
+    float cosine = dot(normalize(scene), env.lightDir);
+    // Broad shine plus a strong glow when looking into the light.
+    float phase = min(lobe(cosine, 0.68), 0.50) * 0.95 + lobe(cosine, 0.25) * 0.85;
+    vec3 tint = isEyeInWater == 1 ? UNDERWATER_FOG * 2.2 : vec3(1.0);
+    float night = sunAngle < 0.5 ? 1.0 : 2.3;
+    colour += env.direct * tint * (1.0 - exp(-caught * 1.6)) * phase * VL_STRENGTH * night * mix(1.7, 1.15, env.lowSun);
+#endif
+    return colour;
 }
 
 void main() {
@@ -105,6 +148,9 @@ void main() {
                 float edge = scene.y - still.y + 0.10 * sin(frameTimeCounter * 0.9 + softNoise(cell / 31.0) * 20.0);
                 float foam = smoothstep(0.34, 0.10, edge) * smoothstep(0.35, 0.60, softNoise(cell / 9.0 + frameTimeCounter * 0.004));
                 below = mix(below, (env.ambient * 0.75 + env.direct * 0.22 * shadeAbove) * open + 0.01, foam * 0.42);
+#ifdef SEA_GLOW
+                below += seaGlow(scene.xz + cameraPosition.xz, scene.y - still.y, 1.0 - normal.y, env) * open;
+#endif
             }
 #endif
         }
@@ -176,7 +222,12 @@ void main() {
         }
     }
 #endif
-    outColor0 = vec4(colour, picture.a); // alpha carries the rain
+    // Behind stained glass the air belongs to the view beyond the pane.
+    if (surface.a < 0.5) depth = textureLod(depthtex1, vUV, 0.0).r;
+    colour = throughAir(colour, depth);
+    // One broken pixel would spread through the glow and stay in the history of the next pass.
+    if (any(isnan(colour)) || any(isinf(colour))) colour = vec3(0.0);
+    outColor0 = vec4(min(colour, vec3(60000.0)), picture.a); // alpha carries the rain
 }
 
 #endif

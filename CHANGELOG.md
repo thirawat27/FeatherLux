@@ -2,6 +2,17 @@
 
 Before a release, rename "Unreleased" to its number, for example `## 1.0.0`. The text below it becomes the release notes.
 
+## 1.0.1
+
+- Living air: misty mornings, fair days and burning evenings take turns; deserts, jungles, snow and the hour after rain have air of their own.
+- Rare nights with many shooting stars or a big amber moon.
+- A rainbow opposite the sun after rain, and hot air that shimmers above lava.
+- Butterflies and drifting seeds by day, fireflies on mild nights, waves that glow blue on warm shores.
+- Leaves change colour with the seasons, eight days each. Gusts can be seen running over the grass, and torch light breathes a little.
+- Optional motion blur, on only in Ultra.
+- Faster: water and air share one pass, the smoothing pass writes half as much, and pixels no longer look up light or clouds they do not show.
+- Steadier: no jump of the clouds, aurora and Nether smoke after an hour of play, no flicker opposite the sun or around the hand, sharp pictures and whole rain drops far from the centre of the world, calmer water in the distance, no gaps in waterfalls.
+
 ## 1.0.0
 
 - First version of the shader pack for OptiFine and Iris, with five profiles from Potato to Ultra.

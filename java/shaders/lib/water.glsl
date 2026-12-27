@@ -18,7 +18,8 @@ vec3 swell(vec2 p) {
     return (wave(p, 0.25, 0.55) * 0.55 + wave(p, -0.42, 0.93) * 0.45) * 0.060 * WAVE_HEIGHT * windForce();
 }
 
-vec2 waterSlope(vec2 p, float dist) {
+// blur = blocks per pixel; ripples finer than that would only flicker.
+vec2 waterSlope(vec2 p, float dist, float blur) {
     vec2 warp = vec2(softNoise(p / 210.0), softNoise(p.yx / 170.0 + 0.4)) * 9.0;
     vec2 slope = swell(p).yz;
     // Gusts roughen the small ripples in passing patches.
@@ -29,7 +30,7 @@ vec2 waterSlope(vec2 p, float dist) {
     float height = 0.027;
     for (int i = 0; i < 5; i++) {
         vec2 part = wave(p, turn, size).yz * height;
-        slope += part * rough / (1.0 + dist * size * 0.006);
+        slope += part * rough / (1.0 + dist * size * 0.006) * (1.0 - smoothstep(2.0, 6.3, size * blur));
         p += part * 0.9;
         turn = -turn * 1.17 + 0.13;
         size *= 1.67;
@@ -38,9 +39,9 @@ vec2 waterSlope(vec2 p, float dist) {
     return slope;
 }
 
-vec3 waterNormal(vec2 p, float dist) {
+vec3 waterNormal(vec2 p, float dist, float blur) {
 #ifdef WATER_WAVES
-    vec2 slope = waterSlope(p, dist);
+    vec2 slope = waterSlope(p, dist, blur);
     return normalize(vec3(-slope.x, 1.0, -slope.y));
 #else
     return vec3(0.0, 1.0, 0.0);

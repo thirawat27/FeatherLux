@@ -11,17 +11,14 @@
 
 #ifdef FL_FRAGMENT
 
-/* RENDERTARGETS: 0,6 */
+/* RENDERTARGETS: 6 */
 out vec4 outColor0;
-out vec4 outColor1;
 
 in vec2 vUV;
 
 uniform sampler2D colortex0;
 uniform sampler2D colortex6;
 uniform sampler2D depthtex0;
-uniform sampler2D depthtex1;
-uniform sampler2D depthtex2;
 uniform float viewWidth;
 uniform float viewHeight;
 uniform vec3 previousCameraPosition;
@@ -67,30 +64,36 @@ void main() {
     vec3 squares = now * now;
     vec2 nearest = vUV;
     float depth = textureLod(depthtex0, vUV, 0.0).r;
+    // Straight to the pixel: the smooth filter would cost more and give the same.
+    ivec2 here = ivec2(gl_FragCoord.xy);
+    ivec2 last = ivec2(size) - 1;
     for (int i = 0; i < 8; i++) {
         int cell = i < 4 ? i : i + 1;
-        vec2 uv = vUV + vec2(float(cell - (cell / 3) * 3 - 1), float(cell / 3 - 1)) * pixel;
-        vec3 c = calm(max(textureLod(colortex0, uv, 0.0).rgb, vec3(0.0)));
+        ivec2 move = ivec2(cell - (cell / 3) * 3 - 1, cell / 3 - 1);
+        ivec2 at = clamp(here + move, ivec2(0), last);
+        vec2 uv = vUV + vec2(move) * pixel;
+        vec3 c = calm(max(texelFetch(colortex0, at, 0).rgb, vec3(0.0)));
         sum += c;
         squares += c * c;
         if ((cell & 1) == 1) continue; // the four corners are enough to find an edge
-        float d = textureLod(depthtex0, uv, 0.0).r;
+        float d = texelFetch(depthtex0, at, 0).r;
         if (d < depth) { depth = d; nearest = uv; }
     }
     vec3 mean = sum / 9.0;
     vec3 spread = sqrt(max(squares / 9.0 - mean * mean, vec3(0.0))) * 1.25 + 0.0006;
 
     vec2 before = vUV;
-    bool hand = textureLod(depthtex1, vUV, 0.0).r != textureLod(depthtex2, vUV, 0.0).r;
-    if (!hand) {
+    if (depth > 0.56) { // the hand, and its outline, move with the eye
         vec3 scene = sceneFromView(viewFromScreen(nearest, depth));
-        vec4 old = gbufferPreviousProjection * (gbufferPreviousModelView * vec4(scene + cameraPosition - previousCameraPosition, 1.0));
-        before += old.xy / old.w * 0.5 + 0.5 - nearest;
+        vec4 old = gbufferPreviousProjection * (gbufferPreviousModelView * vec4(scene + (cameraPosition - previousCameraPosition), 1.0));
+        // A place behind the old camera has no past.
+        before = old.w > 0.0 ? before + old.xy / old.w * 0.5 + 0.5 - nearest : vec2(-1.0);
     }
 
     vec3 result = now;
     if (before.x > 0.0 && before.x < 1.0 && before.y > 0.0 && before.y < 1.0) {
         vec3 past = calm(oldPicture(before, size));
+        if (any(isnan(past)) || any(isinf(past))) past = mean;
         // Pull history back inside the range without changing its hue.
         vec3 offset = past - mean;
         vec3 ratio = abs(offset) / spread;
@@ -101,7 +104,6 @@ void main() {
     }
     result = wake(result);
     outColor0 = vec4(result, texture(colortex0, vUV).a); // alpha carries the rain
-    outColor1 = vec4(result, 1.0);
 }
 
 #endif

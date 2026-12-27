@@ -10,7 +10,7 @@ float noise3(vec3 p) {
     vec3 cell = floor(p);
     vec3 f = p - cell;
     f = f * f * (3.0 - 2.0 * f);
-    vec2 uv = cell.xy + vec2(37.0, 17.0) * cell.z + f.xy + 0.5;
+    vec2 uv = cell.xy + vec2(37.0, 17.0) * mod(cell.z, 256.0) + f.xy + 0.5;
     vec2 layers = textureLod(noisetex, uv / 256.0, 0.0).rg;
     return mix(layers.x, layers.y, f.z);
 }

@@ -12,6 +12,7 @@ flat out vec3 vZenith;
 flat out vec3 vHorizon;
 flat out vec3 vGlow;
 flat out float vLowSun;
+flat out float vMist;
 
 void sendEnvironment() {
     Environment env = getEnvironment();
@@ -23,6 +24,7 @@ void sendEnvironment() {
     vHorizon = env.horizon;
     vGlow = env.glow;
     vLowSun = env.lowSun;
+    vMist = env.mist;
 }
 #else
 flat in vec3 vLightDir;
@@ -33,9 +35,10 @@ flat in vec3 vZenith;
 flat in vec3 vHorizon;
 flat in vec3 vGlow;
 flat in float vLowSun;
+flat in float vMist;
 
 Environment sentEnvironment() {
-    return Environment(vLightDir, vSunDir, vDirect, vAmbient, vZenith, vHorizon, vGlow, vLowSun);
+    return Environment(vLightDir, vSunDir, vDirect, vAmbient, vZenith, vHorizon, vGlow, vLowSun, vMist);
 }
 #endif
 

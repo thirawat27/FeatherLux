@@ -9,6 +9,9 @@
 #ifdef FL_OVERWORLD
 #define FL_SEND_LIGHT
 #endif
+#ifdef HEAT_HAZE
+#define FL_SEND_HEAT
+#endif
 #include "/lib/fullscreen.glsl"
 #endif
 
@@ -18,7 +21,8 @@ out vec4 outColor0;
 
 in vec2 vUV;
 
-uniform sampler2D colortex0;
+#define FL_AFTER_MOTION
+#include "/lib/picture.glsl"
 uniform float viewWidth;
 uniform float viewHeight;
 uniform int isEyeInWater;
@@ -50,20 +54,29 @@ vec3 glow() {
 #if DEBUG_VIEW == 1
 #include "/lib/debug.glsl"
 #endif
-#if DEBUG_VIEW == 2 || defined FL_OVERWORLD
+#if DEBUG_VIEW == 2 || defined FL_OVERWORLD || defined HEAT_HAZE
 uniform sampler2D depthtex0;
 #endif
 
-#ifdef FL_OVERWORLD
+#if defined FL_OVERWORLD || defined HEAT_HAZE
 #include "/lib/noise.glsl"
 #include "/lib/environment.glsl"
-#include "/lib/screenlight.glsl"
 #include "/lib/space.glsl"
+#endif
+#ifdef HEAT_HAZE
+#define FL_HEAT
+uniform sampler2D colortex2;
+flat in float vHeat;
+#include "/lib/wonders.glsl"
+#endif
+
+#ifdef FL_OVERWORLD
+#include "/lib/screenlight.glsl"
 #include "/lib/rain.glsl"
 
 // Rain and snow in front of the finished picture. around = blurred light of the scene.
 vec3 addRain(vec3 colour, vec3 around) {
-    float amount = max(texture(colortex0, vUV).a - 1.0, 0.0);
+    float amount = max(picture(vUV).a - 1.0, 0.0);
 #ifdef RAIN_DROPS
     if (isEyeInWater == 0 && flRain > 0.0) {
         vec3 scene = sceneFromView(viewFromScreen(vUV, texture(depthtex0, vUV).r));
@@ -82,14 +95,21 @@ vec3 addRain(vec3 colour, vec3 around) {
 #endif
 
 void main() {
-    vec3 colour = texture(colortex0, vUV).rgb;
+    vec2 at = vUV;
+#ifdef HEAT_HAZE
+#ifndef FL_NETHER
+    if (vHeat > 0.0)
+#endif
+    if (isEyeInWater == 0) at += hotAir(vUV, viewWidth / viewHeight, vHeat);
+#endif
+    vec3 colour = picture(at).rgb;
 
 #ifdef SHARPEN
     vec2 pixel = 1.0 / vec2(viewWidth, viewHeight);
-    vec3 n = texture(colortex0, vUV + vec2(0.0, pixel.y)).rgb;
-    vec3 s = texture(colortex0, vUV - vec2(0.0, pixel.y)).rgb;
-    vec3 e = texture(colortex0, vUV + vec2(pixel.x, 0.0)).rgb;
-    vec3 w = texture(colortex0, vUV - vec2(pixel.x, 0.0)).rgb;
+    vec3 n = picture(at + vec2(0.0, pixel.y)).rgb;
+    vec3 s = picture(at - vec2(0.0, pixel.y)).rgb;
+    vec3 e = picture(at + vec2(pixel.x, 0.0)).rgb;
+    vec3 w = picture(at - vec2(pixel.x, 0.0)).rgb;
     // Stay inside the range of the neighbours, so no bright outlines appear.
     vec3 low = min(colour, min(min(n, s), min(e, w)));
     vec3 high = max(colour, max(max(n, s), max(e, w)));

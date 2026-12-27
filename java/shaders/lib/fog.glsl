@@ -8,24 +8,17 @@ uniform float blindness;
 uniform float darknessFactor;
 uniform ivec2 eyeBrightnessSmooth;
 
-float hourMist(Environment env) {
-    bool morning = sunAngle < 0.25 || sunAngle > 0.75;
-    float mist = mix(0.30, morning ? 1.7 : 1.0, env.lowSun);
-    mist = mix(mist, 0.8, smoothstep(0.0, -0.25, env.sunDir.y));
-    return (mist + 2.6 * rainStrength) * FOG_DENSITY;
-}
-
 // Mist per block of travel at a world height.
-float mistAt(float worldY, float hour) {
+float mistAt(float worldY, float mist) {
     float low = exp(-max(worldY - 64.0, 0.0) / 17.0);
-    return hour * (0.00055 + 0.0042 * low);
+    return mist * (0.00055 + 0.0042 * low);
 }
 
 // Share of light lost to mist on the way to a point.
-float mistAmount(vec3 scene, float hour) {
+float mistAmount(vec3 scene, float mist) {
     float dist = length(scene);
     float sum = 0.0;
-    for (int i = 0; i < 4; i++) sum += mistAt(cameraPosition.y + scene.y * (float(i) + 0.5) * 0.25, hour);
+    for (int i = 0; i < 4; i++) sum += mistAt(cameraPosition.y + scene.y * (float(i) + 0.5) * 0.25, mist);
     return 1.0 - exp(-sum * 0.25 * dist);
 }
 
@@ -49,8 +42,8 @@ vec3 applyAir(vec3 colour, vec3 scene, bool sky, Environment env) {
         float d = sky ? far : dist;
         float y = cameraPosition.y + dir.y * min(d, 60.0);
         vec3 smoke = mix(env.horizon * 1.30, env.zenith, smoothstep(28.0, 88.0, y));
-        // Slow plumes keep the haze from looking like a flat sheet.
-        vec3 drift = (cameraPosition + dir * min(d, 70.0)) * vec3(0.022, 0.034, 0.022) - vec3(0.0, frameTimeCounter * 0.03, 0.0);
+        // Slow plumes keep the haze from looking like a flat sheet. 49 whole turns of the pattern per hour.
+        vec3 drift = (cameraPosition + dir * min(d, 70.0)) * vec3(0.022, 0.034, 0.022) - vec3(0.0, frameTimeCounter * 0.0302469, 0.0);
         smoke *= 0.72 + 0.56 * softNoise(drift.xz * 0.35 + drift.y * 0.45);
         float reach = d * 0.0105 * max(FOG_DENSITY, 0.25);
         colour = mix(colour, smoke, 1.0 - exp(-reach * (1.0 + reach * 0.35)));
@@ -64,13 +57,12 @@ vec3 applyAir(vec3 colour, vec3 scene, bool sky, Environment env) {
 #else
         vec3 flatDir = normalize(vec3(dir.x, max(dir.y, 0.0) * 0.5 + 0.03, dir.z));
         vec3 air = skyGradient(flatDir, env.zenith, env.horizon, env.glow, env.sunDir);
-        float hour = hourMist(env);
         float open = sky ? 1.0 : mix(0.12, 1.0, smoothstep(0.0, 0.5, outdoors));
-        float mist = mistAmount(sky ? dir * far * 1.6 : scene, hour);
-        colour = mix(colour, air * mix(0.80, 1.0, open), mist * open * (sky ? 0.75 : 0.92));
+        float lost = mistAmount(sky ? dir * far * 1.6 : scene, env.mist);
+        colour = mix(colour, air * mix(0.80, 1.0, open), lost * open * (sky ? 0.75 : 0.92));
         if (!sky) {
             float edge = smoothstep(0.66, 1.0, max(length(scene.xz), abs(scene.y)) / far);
-            colour = mix(colour, skyGradient(dir, env.zenith, env.horizon, env.glow, env.sunDir), edge * edge);
+            if (edge > 0.0) colour = mix(colour, skyGradient(dir, env.zenith, env.horizon, env.glow, env.sunDir), edge * edge);
         }
 #endif
     }

@@ -13,6 +13,9 @@ const float shadowDistance = 128.0; // Shadow distance in blocks [64.0 80.0 96.0
 #define WAVING_PLANTS // Grass, flowers and crops sway.
 #define WAVING_LEAVES // Leaves drift in the wind.
 #define FALLING_LEAVES // Every tree drops a few of its own leaves.
+#define SEASONS 1 // Leaves change their colour with the time of the year [0 1 2 3 4]
+#define FIREFLIES // Fireflies over the grass on mild nights, butterflies and drifting seeds by day.
+#define LAMP_FLICKER // Light from torches breathes a little.
 #define WIND_STRENGTH 1.0 // How far the wind bends plants and water [0.25 0.5 0.75 1.0 1.25 1.5 2.0]
 #define WAVING_SPEED 1.0 // Wind speed [0.5 0.75 1.0 1.25 1.5 2.0]
 
@@ -31,11 +34,16 @@ const float shadowDistance = 128.0; // Shadow distance in blocks [64.0 80.0 96.0
 #define CLOUD_COVER 1.0 // Amount of clouds [0.4 0.6 0.8 1.0 1.2 1.4]
 #define CLOUD_SHADOWS // Clouds throw drifting shadows on the land.
 #define AURORA // Teal curtains of light on clear nights.
+#define MOODS // Every day and every land has its own air.
+#define RAINBOW // A bow stands opposite the sun after rain.
+#define SHOOTING_STARS // A streak crosses the clear night sky now and then.
 #define BLACK_HOLE // A black hole with a burning ring hangs in the End sky.
 
 #define VOLUMETRIC_LIGHT // Visible sun shafts. Medium performance impact.
 #define VL_STEPS 12 // Shaft detail [6 8 12 16 24]
 #define VL_STRENGTH 1.0 // Shaft brightness [0.25 0.5 0.75 1.0 1.5 2.0]
+#define SEA_GLOW // Water glows blue where it moves on warm nights.
+#define HEAT_HAZE // Hot air shimmers above lava.
 #define FOG_DENSITY 1.0 // Mist in valleys [0.0 0.5 0.75 1.0 1.5 2.0]
 #define SSAO // Soft shade in corners.
 #define SSAO_SAMPLES 8 // Corner shade detail [4 8 12 16]
@@ -54,6 +62,7 @@ const float shadowDistance = 128.0; // Shadow distance in blocks [64.0 80.0 96.0
 #define LIGHTNING // Storms light the land, with bolts on the horizon.
 
 #define TAA // Smooth edges over time.
+//#define MOTION_BLUR // Smears the picture while the view turns fast.
 #define BLOOM // Glow around bright light.
 #define BLOOM_STRENGTH 1.0 // Glow amount [0.25 0.5 0.75 1.0 1.5 2.0]
 #define EXPOSURE 1.0 // Picture brightness [0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.4]
@@ -68,6 +77,22 @@ const float shadowDistance = 128.0; // Shadow distance in blocks [64.0 80.0 96.0
 #ifdef CLOUD_SHADOWS
 #endif
 #ifdef AURORA
+#endif
+#ifdef MOODS
+#endif
+#ifdef RAINBOW
+#endif
+#ifdef SHOOTING_STARS
+#endif
+#ifdef FIREFLIES
+#endif
+#ifdef LAMP_FLICKER
+#endif
+#ifdef SEA_GLOW
+#endif
+#ifdef HEAT_HAZE
+#endif
+#ifdef MOTION_BLUR
 #endif
 #ifdef BLACK_HOLE
 #endif
