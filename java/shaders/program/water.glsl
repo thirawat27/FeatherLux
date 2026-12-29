@@ -216,9 +216,11 @@ void main() {
             float grazing = 1.0 - saturate(-dot(normal, dir));
             float g2 = grazing * grazing;
             float mirror = (0.03 + 0.90 * g2 * g2 * grazing) * solid.b * solid.b;
-            vec4 hit = traceScreen(view, mat3(gbufferModelView) * bounce, noise, colortex0, depthtex1);
-            // The sky part is already in the surface colour; only mirror nearby things.
-            colour = mix(colour, hit.rgb, mirror * hit.a);
+            // The sky part is already in the surface colour; only mirror nearby things, and only where it shows.
+            if (mirror > 0.01) {
+                vec4 hit = traceScreen(view, mat3(gbufferModelView) * bounce, noise, colortex0, depthtex1);
+                colour = mix(colour, hit.rgb, mirror * hit.a);
+            }
         }
     }
 #endif
