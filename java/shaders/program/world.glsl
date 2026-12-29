@@ -144,14 +144,18 @@ void main() {
 // Second buffer: solid surfaces fill 1 (normal, gloss), water fills 2 (normal, sky light, mark).
 #if defined FL_WATER
 /* RENDERTARGETS: 0,2 */
+#elif !defined FL_SURFACE_DATA
+/* RENDERTARGETS: 0 */
 #elif defined FL_TERRAIN
 /* RENDERTARGETS: 0,1,2 */
 #else
 /* RENDERTARGETS: 0,1 */
 #endif
 out vec4 outColor0;
+#if defined FL_WATER || defined FL_SURFACE_DATA
 out vec4 outColor1;
-#if defined FL_TERRAIN && !defined FL_WATER
+#endif
+#if defined FL_TERRAIN && !defined FL_WATER && defined FL_SURFACE_DATA
 // Light given off, and in alpha how pale the surface is (up to 0.45, lava LAVA_MARK, water 1).
 out vec4 outColor2;
 #endif
@@ -201,7 +205,9 @@ void main() {
 #ifdef FL_ENTITY
     if (isBolt(vTint)) {
         outColor0 = boltLight();
+#ifdef FL_SURFACE_DATA
         outColor1 = vec4(0.0);
+#endif
         return;
     }
 #endif
@@ -211,14 +217,18 @@ void main() {
         if (wings.a < 0.5 || (vBlock != BUTTERFLY && dot(vUV, vUV) > 1.0)) discard;
         if (vBlock != FIREFLY) {
             outColor0 = vec4(wings.rgb * (vDirect * 0.30 + vAmbient * 0.70), 1.0);
+#ifdef FL_SURFACE_DATA
             outColor1 = vec4(0.5, 0.5, 0.0, 1.0);
             outColor2 = vec4(0.0);
+#endif
             return;
         }
         vec3 light = fireflyLight(vUV, vTint.a);
         outColor0 = vec4(light, 1.0);
+#ifdef FL_SURFACE_DATA
         outColor1 = vec4(0.5, 0.5, 0.0, 1.0);
         outColor2 = vec4(light / 8.0, 0.0);
+#endif
         return;
     }
 #endif
@@ -326,7 +336,7 @@ void main() {
     outColor0 = vec4(lit, colour.a);
 #ifdef FL_WATER
     outColor1 = vec4(0.0);
-#else
+#elif defined FL_SURFACE_DATA
     outColor1 = vec4(packNormal(s.normal), gloss, 1.0);
 #ifdef FL_TERRAIN
     // Lamps already light the world through the light map, ores do not: ores give more.

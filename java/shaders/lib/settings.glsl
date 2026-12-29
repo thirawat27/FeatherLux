@@ -151,6 +151,11 @@ const float ambientOcclusionLevel = 1.0;
 const float eyeBrightnessHalflife = 8.0;
 const bool shadowHardwareFiltering = true;
 
+// Shape, gloss and glow of solid surfaces go into two more buffers, but only when a later pass reads them.
+#if defined SSAO || defined COLORED_GLOW || defined PUDDLES || defined HEAT_HAZE
+#define FL_SURFACE_DATA
+#endif
+
 // The black hole casts the shadows of the End. The Nether has a roof and no light in the sky,
 // so a shadow map would only show darkness; lava and lamps shape it instead.
 #ifndef FL_NETHER
