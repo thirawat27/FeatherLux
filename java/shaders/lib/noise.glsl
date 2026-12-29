@@ -6,7 +6,7 @@
 uniform sampler2D noisetex;
 
 // Smooth 3D noise from one lookup, 0..1.
-float noise3(vec3 p) {
+float latticeNoise(vec3 p) {
     vec3 cell = floor(p);
     vec3 f = p - cell;
     f = f * f * (3.0 - 2.0 * f);

@@ -68,9 +68,9 @@ float cloudDensity(vec3 world, float cover, bool fine) {
     body = min(body, h * 9.0);
     if (body <= -0.25) return 0.0;
     vec3 p = world + vec3(cloudDrift().x, -frameTimeCounter * 0.6, cloudDrift().y);
-    float puff = noise3(p / 34.0);
+    float puff = latticeNoise(p / 34.0);
     float carve = (1.0 - puff) * 0.72;
-    if (fine) carve += (1.0 - noise3(p / 13.0)) * 0.30 + (1.0 - noise3(p / 5.5)) * 0.10;
+    if (fine) carve += (1.0 - latticeNoise(p / 13.0)) * 0.30 + (1.0 - latticeNoise(p / 5.5)) * 0.10;
     else carve += 0.20;
     return saturate((body - carve + 0.34) * 1.5) * smoothstep(0.0, 0.05, h) * smoothstep(1.0, 0.80, h);
 }

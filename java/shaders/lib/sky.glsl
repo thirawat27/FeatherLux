@@ -37,10 +37,10 @@ vec3 endVeil(vec3 dir) {
     vec3 p = dir * 2.3 + vec3(t, 0.0, -t);
     // The folds move against the drift, so the gas changes its shape on the way.
     vec3 q = p * 1.4 - vec3(t, t, -t) * 1.9;
-    vec3 bend = vec3(noise3(q), noise3(q + 17.0), noise3(q + 41.0)) - 0.5;
-    float a = noise3(p + bend * 2.2) * 0.55 + noise3(p * 2.7 + bend * 3.0) * 0.28 + noise3(p * 6.1) * 0.17;
+    vec3 bend = vec3(latticeNoise(q), latticeNoise(q + 17.0), latticeNoise(q + 41.0)) - 0.5;
+    float a = latticeNoise(p + bend * 2.2) * 0.55 + latticeNoise(p * 2.7 + bend * 3.0) * 0.28 + latticeNoise(p * 6.1) * 0.17;
     float veil = smoothstep(0.42, 0.80, a);
-    float vein = pow(1.0 - abs(2.0 * noise3(p * 1.7 + bend * 2.6) - 1.0), 3.0);
+    float vein = pow(1.0 - abs(2.0 * latticeNoise(p * 1.7 + bend * 2.6) - 1.0), 3.0);
     vec3 gas = END_VIOLET * vec3(1.05, 0.62, 0.95) * veil * 0.75 + END_HAZE * vec3(0.72, 1.0, 0.80) * vein * veil * 0.24;
     gas += END_HAZE * exp(-abs(dir.y - 0.05) * 9.0) * (0.05 + 0.10 * a);
     return gas + stars(dir, 0.75) * (1.0 - veil * 0.7);
@@ -61,7 +61,7 @@ float ringGas(vec2 at, float radius) {
         float c = cos(turn), s = sin(turn);
         vec2 ring = vec2(c * at.x + s * at.y, c * at.y - s * at.x) / radius;
         float seed = (mod(floor(clock), 300.0) + float(i) * 0.5) * 7.3;
-        float gas = noise3(vec3(ring * 3.0, radius * 1.1 + seed)) * 0.6 + noise3(vec3(ring * 6.0, radius * 5.0 + seed)) * 0.4;
+        float gas = latticeNoise(vec3(ring * 3.0, radius * 1.1 + seed)) * 0.6 + latticeNoise(vec3(ring * 6.0, radius * 5.0 + seed)) * 0.4;
         sum += (gas - 0.5) * share;
         squares += share * share;
     }
@@ -152,7 +152,7 @@ vec3 celestial(vec3 dir, Environment env) {
         total += stars(turned, night);
         // A faint river of light across the sky.
         float river = exp(-pow(abs(dot(turned, normalize(vec3(0.30, 0.55, 0.78)))) * 3.6, 2.0));
-        float dust = noise3(turned * 5.0) * 0.6 + noise3(turned * 13.0) * 0.4;
+        float dust = latticeNoise(turned * 5.0) * 0.6 + latticeNoise(turned * 13.0) * 0.4;
         total += mix(NIGHT_AMBIENT, SKY_VIOLET, dust) * river * dust * dust * 0.55 * night;
     }
 
@@ -180,8 +180,8 @@ vec3 celestial(vec3 dir, Environment env) {
         vec3 ball = vec3(face, sqrt(max(1.0 - min(edge * edge, 1.0), 0.0)));
         float lit = smoothstep(-0.10, 0.30, dot(ball, vec3(0.0, sin(angle), cos(angle))));
         vec3 g = ball * 1.7 + 5.0;
-        float seas = noise3(g) * 0.55 + noise3(g * 2.3) * 0.30 + noise3(g * 5.1) * 0.15;
-        float grain = noise3(g * 9.0) * 0.6 + noise3(g * 19.0) * 0.4;
+        float seas = latticeNoise(g) * 0.55 + latticeNoise(g * 2.3) * 0.30 + latticeNoise(g * 5.1) * 0.15;
+        float grain = latticeNoise(g * 9.0) * 0.6 + latticeNoise(g * 19.0) * 0.4;
         float ground = mix(0.42, 1.0, smoothstep(0.40, 0.58, seas)) * (0.80 + 0.40 * grain);
         float rimmed = 0.80 + 0.20 * ball.z;
         float phase = 0.35 + 0.65 * abs(float(moonPhase) - 4.0) / 4.0;
