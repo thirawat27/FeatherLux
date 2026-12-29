@@ -17,6 +17,7 @@ import moderngl
 import numpy as np
 from PIL import Image
 
+import resolve
 import test_worlds
 from test_worlds import SIZE
 
@@ -381,13 +382,8 @@ class Simulator:
         return texture
 
     def targets(self, name):
-        text = (self.shaders / f"{name}.fsh").read_text(encoding="utf-8")
-        active = [m for m in re.findall(r"/\* RENDERTARGETS: ([\d,]+) \*/", text)]
-        if "gbuffers_water" in name:
-            active = ["0,2"]
-        elif len(active) > 1:
-            active = ["0,1"]
-        return [int(i) for i in active[0].split(",")]
+        text = resolve.preprocess((self.shaders / f"{name}.fsh").read_text(encoding="utf-8"), {})
+        return [int(i) for i in re.search(r"/\* RENDERTARGETS: ([\d,]+) \*/", text)[1].split(",")]
 
     def bind(self, name):
         """Gives every sampler of a program its own unit, as the game does."""
@@ -608,7 +604,7 @@ class Simulator:
             gl.framebuffer([self.buffers[0][0]], self.depth).clear(0, 0, 0, 1, depth=1)
             gl.framebuffer([self.buffers[1][0]]).clear(0.5, 0.5, 0, 0)
             gl.framebuffer([self.buffers[2][0]]).clear(0, 0, 0, 0)
-            gl.framebuffer([self.buffers[i][0] for i in range(3)], self.depth).use()
+            gl.framebuffer([self.buffers[i][0] for i in self.targets(prefix + "gbuffers_terrain")], self.depth).use()
             units = self.bind("terrain")
             timed("terrain", lambda: self.draw(prefix + "gbuffers_terrain", self.meshes["solid"], {**world, **units}))
             # The copy needs colour attachments too; the spare half of buffer 0 serves as one.

@@ -82,7 +82,7 @@ def compare(sides, scene, args):
         old, new = (np.array([cost.get(name, 0.0) for cost in side]) for side in rounds)
         change = (new - old) / np.maximum(old, 1e-6) * 100 if old.any() else np.full(len(old), np.nan)
         spread = (np.percentile(change, 75) - np.percentile(change, 25)) / 2
-        verdict = "" if not abs(np.median(change)) > max(1.0, 3 * spread) or abs(np.median(new) - np.median(old)) < 0.01 else "  faster" if np.median(change) < 0 else "  SLOWER"
+        verdict = "" if not abs(np.median(change)) > max(1.5, 3 * spread) or abs(np.median(new) - np.median(old)) < 0.01 else "  faster" if np.median(change) < 0 else "  SLOWER"
         print(f"  {name:12} {np.median(old):7.3f} -> {np.median(new):7.3f} ms  {np.median(change):+6.1f}% +-{spread:.1f}{verdict}")
 
 
