@@ -12,6 +12,21 @@
 
 #ifdef FL_FRAGMENT
 
+// The buffers are described here because this pass always runs.
+/*
+const int colortex0Format = RGBA16F;
+const int colortex1Format = RGBA16;
+const int colortex2Format = RGBA16;
+const int colortex3Format = R11F_G11F_B10F;
+const int colortex4Format = RGBA16F;
+const int colortex5Format = R16F;
+const int colortex6Format = RGBA16F;
+const int colortex7Format = RG16F;
+*/
+const vec4 colortex0ClearColor = vec4(0.0, 0.0, 0.0, 1.0);
+const vec4 colortex1ClearColor = vec4(0.5, 0.5, 0.0, 0.0);
+const bool colortex6Clear = false;
+
 /* RENDERTARGETS: 0 */
 out vec4 outColor0;
 
