@@ -2,6 +2,11 @@
 
 Before a release, rename "Unreleased" to its number, for example `## 1.0.0`. The text below it becomes the release notes.
 
+## 1.0.3
+
+- Lava fits the blocks around it: the game's own texture in its big pixels, with warmer and cooler patches drifting through it instead of dark crust and glowing seams.
+- Fewer fireflies, and only near you, so a night seen from a hill or in flight no longer sparkles all over.
+
 ## 1.0.2
 
 - Fixed for AMD graphics under Windows: their driver refused a function name used since 1.0.0, so the pack did not load properly there.

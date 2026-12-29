@@ -145,10 +145,10 @@ Test 1.21 and the newest OptiFine version, then the newest Iris. After loading, 
 | Cave with ores | any | Ores glow softly, caves are dark but not black |
 | All five Nether biomes, the End | any | Shadows, own colours, black hole with a turning ring |
 | Plains after `/weather clear` | `/time set 1000`, back to the sun | Rainbow for about a minute and a half, more mist |
-| Meadow with grass | noon, then midnight | Butterflies and seeds, then fireflies; none in rain or a desert |
+| Meadow with grass | noon, then midnight | Butterflies and seeds, then a few fireflies within about 70 blocks, none farther away from a hill or in flight; none in rain or a desert |
 | Warm shore | midnight | Blue lights along the edge of the water |
 | Oak forest | `/time add 192000` (one season), four times | Leaves turn autumn, winter, spring, summer; spruce and cherry stay |
-| Lava lake, Nether | any | The view above lava shimmers, a held item does not; the lava rolls slowly without seams between blocks |
+| Lava lake, Nether | any | The view above lava shimmers, a held item does not; the lava rolls slowly without seams between blocks and shows the square pixels of the game's texture |
 | Each Nether biome | any | Sparks, spores, souls or ash of that biome, none in front of walls that are nearer |
 | Clear night, sky in view | several nights | A shooting star now and then, many on rare nights |
 | Behind a waterfall | any | No moving slits between the blocks |
