@@ -6,6 +6,10 @@
 #include "/lib/palette.glsl"
 #include "/lib/common.glsl"
 
+#if defined FL_NETHER && defined EMBERS && !defined FL_BLOOM_FIRST
+#define FL_NETHER_LIFE
+#endif
+
 #ifdef FL_VERTEX
 // Both passes only fill a corner of the buffer: the lower half, then a quarter.
 #ifdef FL_BLOOM_FIRST
@@ -37,6 +41,15 @@ uniform float viewWidth;
 uniform float viewHeight;
 
 #include "/lib/bloom.glsl"
+
+#ifdef FL_NETHER_LIFE
+uniform sampler2D depthtex0;
+uniform int isEyeInWater;
+#include "/lib/noise.glsl"
+#include "/lib/environment.glsl"
+#include "/lib/space.glsl"
+#include "/lib/embers.glsl"
+#endif
 
 // Nine places in a row, read as five smooth lookups between two of them each.
 const float SPOT[5] = float[5](-3.272892, -1.396517, 0.0, 1.396517, 3.272892);
@@ -73,6 +86,10 @@ void main() {
         scale *= 0.5;
     }
     sum /= total;
+#ifdef FL_NETHER_LIFE
+    // The last pass shows an eighth of the glow; sparks are as bright as they look here.
+    if (isEyeInWater == 0) sum += embers(uv, viewWidth / viewHeight, 4.0 / viewHeight, linearDepth(textureLod(depthtex0, uv, 0.0).r)) * 8.0;
+#endif
 #endif
     outColor0 = vec4(sum, 1.0);
 }

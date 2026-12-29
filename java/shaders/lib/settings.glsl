@@ -15,6 +15,7 @@ const float shadowDistance = 128.0; // Shadow distance in blocks [64.0 80.0 96.0
 #define FALLING_LEAVES // Every tree drops a few of its own leaves.
 #define SEASONS 1 // Leaves change their colour with the time of the year [0 1 2 3 4]
 #define FIREFLIES // Fireflies over the grass on mild nights, butterflies and drifting seeds by day.
+#define EMBERS // Sparks, spores, souls and ash drift through the Nether. Needs Bloom.
 #define LAMP_FLICKER // Light from torches breathes a little.
 #define WIND_STRENGTH 1.0 // How far the wind bends plants and water [0.25 0.5 0.75 1.0 1.25 1.5 2.0]
 #define WAVING_SPEED 1.0 // Wind speed [0.5 0.75 1.0 1.25 1.5 2.0]
@@ -86,6 +87,8 @@ const float shadowDistance = 128.0; // Shadow distance in blocks [64.0 80.0 96.0
 #ifdef SHOOTING_STARS
 #endif
 #ifdef FIREFLIES
+#endif
+#ifdef EMBERS
 #endif
 #ifdef LAMP_FLICKER
 #endif

@@ -43,6 +43,7 @@ SCENES = {
     "crimson": ("world-1_", 0.75, {"world": "crimson", "eye": (25.0, 15.0, 72.0), "yaw": 24, "up": -6, "lift": 26.0, "biome": "flCrimson"}),
     "warped": ("world-1_", 0.75, {"world": "warped", "eye": (44.0, 21.0, 80.0), "yaw": 0, "up": 12, "lift": 26.0, "biome": "flWarped"}),
     "soul": ("world-1_", 0.75, {"world": "crimson", "eye": (44.0, 15.5, 74.0), "yaw": 0, "up": 4, "lift": 26.0, "biome": "flSoul"}),
+    "ash": ("world-1_", 0.75, {"world": "crimson", "eye": (44.0, 15.5, 74.0), "yaw": 0, "up": 4, "lift": 26.0, "biome": "flAsh"}),
     "end": ("world1_", 0.25, {"world": "end", "tilt": -69, "eye": (50.0, 14.5, 4.0), "yaw": 176, "up": -12, "lift": 50.0}),
     "snow": ("", 0.700, {"world": "snow", "eye": (44.0, 13.5, 68.0), "yaw": 8, "up": -7, "cold": 1.0}),
     "cherry": ("", 0.075, {"world": "cherry", "eye": (49.0, 12.0, 82.0), "yaw": 6, "up": 4}),

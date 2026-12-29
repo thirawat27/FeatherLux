@@ -13,6 +13,13 @@ out vec2 vUV;
 #include "/lib/screenlight.glsl"
 #endif
 
+#ifdef FL_NETHER_LIFE
+#include "/lib/noise.glsl"
+#include "/lib/environment.glsl"
+#include "/lib/space.glsl"
+#include "/lib/embers.glsl"
+#endif
+
 #ifdef FL_SEND_HEAT
 uniform sampler2D colortex2;
 flat out float vHeat;
@@ -41,5 +48,8 @@ void main() {
 #endif
 #ifdef FL_SEND_HEAT
     vHeat = lavaInView();
+#endif
+#ifdef FL_NETHER_LIFE
+    sendEmbers();
 #endif
 }
