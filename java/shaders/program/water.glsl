@@ -59,7 +59,7 @@ vec3 throughAir(vec3 colour, float depth) {
     Environment env = sentEnvironment();
     colour = applyAir(colour, scene, flIsSky(depth), env);
 #if defined FL_OVERWORLD && defined RAINBOW
-    if (isEyeInWater == 0) {
+    if (flAfterRain > 0.01 && isEyeInWater == 0) {
         float dist = length(scene);
         colour += rainbow(scene / dist, flIsSky(depth) ? 1.0e6 : dist, env) * smoothstep(0.1, 0.6, float(eyeBrightnessSmooth.y) / 240.0);
     }
