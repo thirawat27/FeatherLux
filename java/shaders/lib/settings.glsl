@@ -22,6 +22,7 @@ const float shadowDistance = 128.0; // Shadow distance in blocks [64.0 80.0 96.0
 #define EMISSIVE_ORES // Ores glow in the dark.
 #define COLORED_GLOW // Glowing blocks and ores throw their colour on the walls around them. Medium performance impact.
 #define EMISSIVE_STRENGTH 1.0 // Glow of light sources and ores [0.5 0.75 1.0 1.25 1.5 2.0]
+#define MOLTEN_LAVA // Lava rolls slowly, with dark crust and glowing seams.
 #define PBR_MATERIALS // Uses labPBR maps when the resource pack has them.
 
 #define SUN_BRIGHTNESS 1.0 // Direct light [0.6 0.8 1.0 1.2 1.4]
@@ -139,6 +140,8 @@ const float shadowDistance = 128.0; // Shadow distance in blocks [64.0 80.0 96.0
 #ifdef EMISSIVE_ORES
 #endif
 #ifdef COLORED_GLOW
+#endif
+#ifdef MOLTEN_LAVA
 #endif
 #ifdef PBR_MATERIALS
 #endif

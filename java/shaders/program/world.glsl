@@ -44,6 +44,9 @@ uniform float viewHeight;
 #ifdef FL_WATER
 #include "/lib/water.glsl"
 #endif
+#if defined FL_TERRAIN && defined MOLTEN_LAVA
+#include "/lib/lava.glsl"
+#endif
 #include "/lib/jitter.glsl"
 
 out vec4 vTint;
@@ -88,6 +91,10 @@ void main() {
         wave.y = swell(scene.xz + cameraPosition.xz).x * 0.8 - 0.030 * WAVE_HEIGHT * windForce();
         wave.y = min(wave.y, 0.01);
     }
+#endif
+#if defined MOLTEN_LAVA && !defined FL_WATER
+    // As with water, corners below more lava stay where they are.
+    if (vBlock == BLOCK_LAVA && at_midBlock.y < 0.0 && at_midBlock.y > -31.5) wave.y = min(lavaSwell(scene.xz + cameraPosition.xz), 0.0);
 #endif
 #if defined FALLING_LEAVES && !defined FL_WATER
     vec3 leaf = scene;
@@ -194,6 +201,8 @@ uniform float wetness;
 #include "/lib/wonders.glsl"
 #ifdef FL_WATER
 #include "/lib/water.glsl"
+#elif defined FL_TERRAIN && defined MOLTEN_LAVA
+#include "/lib/lava.glsl"
 #endif
 
 #ifdef FL_LAB_PBR
@@ -308,6 +317,10 @@ void main() {
         outColor1 = vec4(packNormal(wave), vLight.y, 1.0);
         return;
     }
+#endif
+
+#if defined FL_TERRAIN && !defined FL_WATER && defined MOLTEN_LAVA
+    if (vBlock == BLOCK_LAVA) moltenRock(s, vScene + cameraPosition, normal, luminance(texel.rgb));
 #endif
 
     float gloss = s.smoothness * (1.0 - s.metal);
