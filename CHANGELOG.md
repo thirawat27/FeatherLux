@@ -2,6 +2,10 @@
 
 Before a release, rename "Unreleased" to its number, for example `## 1.0.0`. The text below it becomes the release notes.
 
+## 1.0.4
+
+- Fixed: a Nether portal, stained glass or ice in front of water was painted over as if it were water itself. They now keep their own colour, and the water behind them stays visible.
+
 ## 1.0.3
 
 - Lava fits the blocks around it: the game's own texture in its big pixels, with warmer and cooler patches drifting through it instead of dark crust and glowing seams.
