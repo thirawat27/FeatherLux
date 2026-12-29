@@ -40,6 +40,12 @@ void main() {
     vec3 wave = waveOffset(vBlock, scene, at_midBlock / 64.0, topHalf, lightLevels(vec2(vaUV2)).y);
     view.xyz += inverse(mat3(shadowModelViewInverse)) * wave;
 
+    // Far away a tuft of grass is smaller than a texel of the map and only makes it flicker.
+    if (isPlant(vBlock) && vBlock != BLOCK_LEAVES && dot(scene, scene) > 40.0 * 40.0) {
+        gl_Position = vec4(0.0, 0.0, 2.0, 1.0); // outside the map
+        return;
+    }
+
     vec4 clip = projectionMatrix * view;
     gl_Position = vec4(warpShadow(clip.xyz), 1.0);
 }
