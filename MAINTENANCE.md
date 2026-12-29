@@ -19,6 +19,8 @@
 | `python tools/verify_java.py` | | Options, menus, languages, blocks, contents of both zips |
 | `python tools/check_glsl.py` | moderngl | Compiles all programs in 14 variants without the game, and rejects chunk programs that read a uniform the game does not send them |
 | `python tools/check_all.py FOLDER` | installed OptiFine, JDK | Same with OptiFine's own loader, all installed versions |
+| `python tools/compare_speed.py GAME_JAR SCENES --profile LOW` | moderngl, numpy, pillow | Times the last commit (or `--old COMMIT`) against your working copy in turn, pass by pass, and says how much the pictures differ |
+| `tools/resolve.py` | | Not a command: works out the includes and options of a program for one profile, without the game, for `render_scene.py` and `compare_speed.py` |
 | `python tools/build_packs.py` | | Writes both zips to `dist/`. `PACKS` in it names the profile each one starts with |
 
 GitHub runs `verify_java.py`, `build_java.py` and `check_glsl.py` on every push to `main` and every pull request. It has no OptiFine, no Iris and no game, so run `check_all.py` and the game tests yourself before a release.
@@ -92,6 +94,43 @@ Second round, after 1.0.0. The clock of the card drifts by up to 10%, so old and
 
 Whole frame against 1.0.0 with every new sight on: noon -6%, forest -5%, lake -5%, downpour -6%, Nether -4%, the End -10%, ores -10%, LOW -4 to -6%. To time 1.0.0 again, add `composite2` to the passes in `render_scene.py`; it drew the air there. The new sights alone cost 1.5% at noon, 2% at a glowing shore, 5% on a night with fireflies and 11% in the Nether (hot air). Motion blur costs 10% while the view turns.
 
+Third round, after 1.0.1, on a built-in Radeon 780M at 1920x1080 with `compare_speed.py`, as a stand-in for weak machines. There, writing buffers and passing values between stages costs more than arithmetic:
+
+| Idea | Result | Kept |
+|---|---|---|
+| Terrain writes one buffer instead of three when no pass reads the others (LOW, POTATO) | terrain -9 to -11% | Yes |
+| Texture colours made linear with a polynomial instead of `pow` | terrain -3 to -4% | Yes |
+| Sky pass leaves land alone without corner shade and glow | deferred1 -12 to -21% in LOW | Yes |
+| Flat clouds at full size in the sky pass, half-size pass off | deferred1 -8 to -15%, whole frame another -1.5%, sharper | Yes |
+| Glow copies added up at quarter size | final -21 to -38%, whole frame -3% | Yes |
+| `final` reads the picture without its small copies | final -8% in the Nether | Yes |
+| Rainbow maths only after rain | composite1 -1.5% | Yes |
+| Glow tint only where glow arrives | deferred1 -7% | Yes |
+| Glow samples that cannot reach dropped before reading their normal | deferred -26 to -34% in the Nether | Yes |
+| No blending of empty rain, seed of a rain sheet per corner | weather -3%, then -31% | Yes |
+| Tiny plants out of the shadow map beyond 40 blocks | shadow -5 to -7% in a forest | Yes |
+| Mirrored rays only where the mirror shows | composite1 -6.5% in the End | Yes |
+| Shadow origin once, simpler shadow projection, cloud shadow per vertex | +1 to +2.4% | No |
+| Multiplications instead of `pow` in the sky, corner shade frame once, vector mist, early exit for clouds | -1 to +1% | No, noise |
+| Cheap mirrored sky | forest -3%, noon +7% | No |
+| TAA with five neighbours | composite3 -4% | No, it changes the picture |
+| Eight glow samples | deferred -29 to -41% | No, it changes the picture |
+| Shafts enlarged with four lookups | composite -2% | No, it changes the picture |
+| Fewer octaves for distant water | +9 to +19% | No |
+| Wind left out of the vertex stage altogether | terrain -7%, shadow -6% at the very most | No, not the bottleneck; vertex count is |
+
+Whole frame against 1.0.1 with the AMD fix, new sights included:
+
+| Profile | Noon | Forest | Lake | Downpour | Nether |
+|---|---|---|---|---|---|
+| POTATO | -17% | -5% | -25% | -25% | -5% |
+| LOW | -14% | -12% | -14% | -15% | -8% |
+| MEDIUM | -5% | -5% | -5% | -8% | -10% |
+| HIGH | -4% | -4% | -5% | -8% | -9% |
+| ULTRA | -3% | | -3% | | -8% |
+
+POTATO is noisy: up to 4% at noon and in the forest, 6% in the downpour and 9% in the Nether, so its forest and Nether figures prove little. The new lava costs POTATO about 6% of a Nether frame; the sparks cost 0.27 ms where they are on.
+
 ## Game tests
 
 Test 1.21 and the newest OptiFine version, then the newest Iris. After loading, search `.minecraft/logs/latest.log` for `[Shaders]` with `error`, `invalid` or `warning`; for Iris search for `Iris`.
@@ -109,7 +148,8 @@ Test 1.21 and the newest OptiFine version, then the newest Iris. After loading, 
 | Meadow with grass | noon, then midnight | Butterflies and seeds, then fireflies; none in rain or a desert |
 | Warm shore | midnight | Blue lights along the edge of the water |
 | Oak forest | `/time add 192000` (one season), four times | Leaves turn autumn, winter, spring, summer; spruce and cherry stay |
-| Lava lake, Nether | any | The view above lava shimmers, a held item does not |
+| Lava lake, Nether | any | The view above lava shimmers, a held item does not; the lava rolls slowly without seams between blocks |
+| Each Nether biome | any | Sparks, spores, souls or ash of that biome, none in front of walls that are nearer |
 | Clear night, sky in view | several nights | A shooting star now and then, many on rare nights |
 | Behind a waterfall | any | No moving slits between the blocks |
 | Each profile | noon | Loads without an error; note the frame rate |
