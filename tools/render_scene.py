@@ -21,7 +21,7 @@ import test_worlds
 from test_worlds import SIZE
 
 WIDTH, HEIGHT = 1280, 720
-SHADOW_DISTANCE, FAR = 112.0, 128.0
+FAR = 128.0
 
 # name: (folder prefix, sun angle 0..1, options)
 SCENES = {
@@ -327,9 +327,11 @@ class Simulator:
     LAYOUT = "3f 4f 2f 2f 3f 3f 2f 3f 4f"
     NAMES = ["vaPosition", "vaColor", "vaUV0", "vaUV2", "vaNormal", "mc_Entity", "mc_midTexCoord", "at_midBlock", "at_tangent"]
 
-    def __init__(self, shaders, jar):
-        self.shaders, self.gl = Path(shaders), moderngl.create_context(standalone=True, require=330)
-        gl = self.gl
+    def __init__(self, shaders, jar, shared=None):
+        """shared = another simulator that lends its context, so that two packs can be drawn in turn.
+        It also lends every buffer that is alike: the same shader can be 10% slower on another piece of memory."""
+        self.shaders = Path(shaders)
+        self.gl = gl = shared.gl if shared else moderngl.create_context(standalone=True, require=330)
         self.worlds, self.blocks = {}, {}
         atlas = build_atlas(jar)
         self.atlas = gl.texture(atlas.size, 4, atlas.tobytes())
@@ -339,12 +341,19 @@ class Simulator:
         self.rain = gl.texture(rain.size, 4, rain.tobytes())
         self.rain.filter = moderngl.NEAREST, moderngl.NEAREST
         self.white = gl.texture((1, 1), 4, bytes([255] * 4))
-        half = (WIDTH // 2, HEIGHT // 2)
         # The formats and sizes the pack asks for.
-        kinds = {int(i): FORMATS[k] for i, k in re.findall(r"const int colortex(\d)Format = (\w+);", (self.shaders / "deferred.fsh").read_text(encoding="utf-8"))}
+        code = (self.shaders / "deferred.fsh").read_text(encoding="utf-8")
+        kinds = {int(i): FORMATS[k] for i, k in re.findall(r"const int colortex(\d)Format = (\w+);", code)}
+        properties = self.shaders / "shaders.properties"
+        if not properties.exists():
+            properties = Path(__file__).resolve().parent.parent / "java/shaders/shaders.properties"
+        shares = {int(i): (float(x), float(y)) for i, x, y in
+                  re.findall(r"(?m)^size\.buffer\.colortex(\d)=(\S+) (\S+)", properties.read_text(encoding="utf-8"))}
+        self.shadow_distance = float(re.search(r"const float shadowDistance = ([\d.]+)", code)[1])
         # Every buffer has two copies that swap after a pass writes them, like in OptiFine.
-        self.buffers = {i: [self.make_buffer(half if i in (3, 4, 5, 7) else (WIDTH, HEIGHT), k) for _ in range(2)]
-                        for i, k in kinds.items()}
+        self.shapes = {i: ([int(n * s) for n, s in zip((WIDTH, HEIGHT), shares.get(i, (1, 1)))], k) for i, k in kinds.items()}
+        self.buffers = {i: shared.buffers[i] if shared and shared.shapes.get(i) == shape else [self.make_buffer(*shape) for _ in range(2)]
+                        for i, shape in self.shapes.items()}
         self.depth, self.solid_depth = (gl.depth_texture((WIDTH, HEIGHT)) for _ in range(2))
         for d in (self.depth, self.solid_depth):
             d.compare_func, d.filter = "", (moderngl.NEAREST, moderngl.NEAREST)
@@ -352,13 +361,17 @@ class Simulator:
         self.noise = gl.texture(noise.size, 3, noise.tobytes())
         self.shown = gl.framebuffer([gl.texture((WIDTH, HEIGHT), 4)])
         self.times = {}
-        res = 1536
+        res = int(re.search(r"const int shadowMapResolution = (\d+)", code)[1])
         self.maps = [gl.depth_texture((res, res)) for _ in range(2)]
         for m in self.maps:
             m.compare_func, m.filter = "<=", (moderngl.LINEAR, moderngl.LINEAR)
         self.tint = gl.texture((res, res), 4)
         self.shadow_frames = [gl.framebuffer([self.tint], m) for m in self.maps]
         self.programs = {}
+        if shared:
+            self.depth, self.solid_depth, self.shown = shared.depth, shared.solid_depth, shared.shown
+            if shared.maps[0].size == (res, res):
+                self.maps, self.tint, self.shadow_frames = shared.maps, shared.tint, shared.shadow_frames
 
     def make_buffer(self, size, kind):
         channels, dtype, internal = kind
@@ -503,7 +516,7 @@ class Simulator:
         turn = np.eye(4)
         turn[:3, :3] = [side, np.cross(light, side), light]
         shadow_view = shift(0, 0, -100) @ turn
-        shadow_projection = np.diag([1 / SHADOW_DISTANCE, 1 / SHADOW_DISTANCE, -2 / 255.95, 1.0])
+        shadow_projection = np.diag([1 / self.shadow_distance, 1 / self.shadow_distance, -2 / 255.95, 1.0])
         shadow_projection[2, 3] = -256.05 / 255.95
         return eye, eye + lift, view, projection, sun, light, shadow_view, shadow_projection
 
@@ -572,6 +585,7 @@ class Simulator:
                 self.buffers[i].reverse()
             gl.enable(moderngl.DEPTH_TEST)
 
+        gl.framebuffer(self.buffers[6]).clear()  # no scene starts with the picture of another
         for index in range(FRAMES):
             values.update(frameCounter=index, frameTimeCounter=clock + (index - FRAMES) / 60)
             if "turning" in options:  # degrees the view has turned since the last picture
