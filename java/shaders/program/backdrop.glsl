@@ -55,6 +55,10 @@ void main() {
     vec3 glow = vec3(0.0);
     float shade = 0.0;
     float total = 0.0;
+#if !defined SSAO && !defined COLORED_GLOW
+    // Land below the clouds takes nothing from the half-size pass.
+    if (!sky && !cloudy) { outColor0 = vec4(colour, 1.0); return; }
+#endif
     for (int i = 0; i < 4; i++) {
         vec2 corner = vec2(float(i - (i / 2) * 2), float(i / 2));
         ivec2 at = clamp(ivec2(base + corner), ivec2(0), ivec2(size) - 1);
