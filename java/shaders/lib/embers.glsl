@@ -22,6 +22,10 @@ void sendEmbers() {
     for (int i = 0; i < EMBERS_SHOWN / 2; i++) vEmber[i] = vec4(0.0, 64.0, 0.0, 64.0);
     float spores = max(flCrimson, flWarped);
     int wanted = int(210.0 + 50.0 * max(spores, flAsh) - 80.0 * flSoul);
+    // One pace per kind, never one in between: multiplied by the time, a sliding pace would shoot them across the view.
+    // They fade out and in again while one kind takes over from the other.
+    float pace = (spores > 0.5 ? 0.4 : 1.0) * (flAsh > 0.5 ? -1.0 : 1.0);
+    float settled = smoothstep(0.0, 0.5, min(abs(spores - 0.5), abs(flAsh - 0.5)));
     vec3 ahead = -vec3(gbufferModelView[0].z, gbufferModelView[1].z, gbufferModelView[2].z);
     vec3 centre = cameraPosition + ahead * 8.5;
     int shown = 0;
@@ -29,8 +33,9 @@ void sendEmbers() {
         float own = stormHash(vec2(float(i), 3.0));
         float other = stormHash(vec2(float(i), 17.0));
         // Sparks and souls climb, ash sinks. A piece fades while it wraps around, so nothing pops up.
-        float turn = frameTimeCounter * (0.5 + 0.9 * own) + other * 40.0;
-        float climb = frameTimeCounter * (0.25 + 0.45 * other) * (1.0 - 0.6 * spores) * (flAsh > 0.5 ? -1.0 : 1.0);
+        // All of it moves in whole rounds per hour, so nothing jumps when the clock starts anew.
+        float turn = frameTimeCounter * 6.2831853 / 360.0 * floor(28.0 + 52.0 * own) + other * 40.0;
+        float climb = frameTimeCounter * BOX / 3600.0 * floor((41.0 + 74.0 * other) * pace);
         vec3 home = vec3(own, stormHash(vec2(float(i), 29.0)), other) * BOX + vec3(0.7 * sin(turn), climb + 0.3 * sin(turn * 1.3), 0.7 * cos(turn * 0.8));
         vec3 away = mod(home - centre, BOX) - BOX * 0.5;
         float edge = max(abs(away.x), max(abs(away.y), abs(away.z))) / (BOX * 0.5);
@@ -39,7 +44,7 @@ void sendEmbers() {
         vec2 at = screenFromView(view).xy;
         if (at.x < -0.05 || at.x > 1.05 || at.y < -0.05 || at.y > 1.05) continue;
         float light = smoothstep(1.0, 0.65, edge) * smoothstep(0.6, 2.0, -view.z);
-        light *= 0.45 + 0.55 * own + 0.30 * sin(turn * 9.0) * (1.0 - spores) * (1.0 - flAsh);
+        light *= settled * (0.45 + 0.55 * own + 0.30 * sin(turn * 9.0) * (1.0 - spores) * (1.0 - flAsh));
         vec2 piece = packEmber(at, -view.z, max(light, 0.0));
         if (shown % 2 == 0) vEmber[shown / 2].xy = piece;
         else vEmber[shown / 2].zw = piece;
