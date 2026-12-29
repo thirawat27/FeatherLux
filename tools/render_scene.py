@@ -36,6 +36,9 @@ SCENES = {
     "torches": ("", 0.720, {"close": True}),
     "lake": ("", 0.10, {"lake": True}),
     "underwater": ("", 0.18, {"diving": True}),
+    # A portal, stained glass and ice in front of a lake: none may let the water shine through its own colour.
+    "panes": ("", 0.10, {"lake": True, "world": "panes"}),
+    "panes-night": ("", 0.70, {"lake": True, "world": "panes"}),
     "moonlake": ("", 0.567, {"moon": True, "yaw": 78, "up": -3}),
     "blockclouds": ("", 0.567, {"moon": True, "yaw": 78, "up": -3}),
     "ores": ("", 0.2, {"mine": True}),
@@ -77,15 +80,17 @@ TILES = ["grass_block_top", "grass_block_side", "dirt", "stone", "sand", "oak_lo
          "lava_still", "crimson_roots", "warped_roots", "end_stone", "purpur_block", "purpur_pillar", "obsidian", "end_stone_bricks",
          "snow", "grass_block_snow", "spruce_log", "spruce_leaves", "packed_ice", "cherry_log", "cherry_leaves", "red_sand",
          "terracotta", "orange_terracotta", "yellow_terracotta", "white_terracotta", "fern", "red_terracotta", "cobblestone",
-         "spruce_planks", "redstone_lamp_on", "dirt_path_top", "stone_bricks", "moss_block", "poppy", "birch_log"]
+         "spruce_planks", "redstone_lamp_on", "dirt_path_top", "stone_bricks", "moss_block", "poppy", "birch_log",
+         "nether_portal", "blue_stained_glass", "ice"]
 GROUP = {"oak_leaves": 10014, "short_grass": 10010, "glowstone": 10030, "diamond_ore": 10040, "redstone_ore": 10040,
          "water_still": 10001, "iron_block": 10050, "gold_block": 10050, "torch": 10031}
 GROUP.update({"crimson_stem": 10042, "warped_stem": 10042, "shroomlight": 10030, "lava_still": 10002, "crimson_roots": 10010,
               "warped_roots": 10010, "purpur_block": 10051, "purpur_pillar": 10051, "obsidian": 10051})
-GROUP.update({"spruce_leaves": 10014, "cherry_leaves": 10014, "redstone_lamp_on": 10030, "poppy": 10010, "fern": 10010})
+GROUP.update({"spruce_leaves": 10014, "cherry_leaves": 10014, "redstone_lamp_on": 10030, "poppy": 10010, "fern": 10010, "nether_portal": 10030})
 GROUP.update({name: 10040 for name in TILES if name.startswith("deepslate_")})
 CROSSED = {"short_grass", "poppy", "fern", "crimson_roots", "warped_roots"}
-SEE_THROUGH = {None, "oak_leaves", "spruce_leaves", "cherry_leaves", *CROSSED, "water_still", "torch"}
+CLEAR = {"nether_portal", "blue_stained_glass", "ice"}  # drawn after the water, blended
+SEE_THROUGH = {None, *CLEAR, "oak_leaves", "spruce_leaves", "cherry_leaves", *CROSSED, "water_still", "torch"}
 FACES = [  # normal, four corners, tangent
     ((0, 1, 0), [(0, 1, 0), (0, 1, 1), (1, 1, 1), (1, 1, 0)], (1, 0, 0)),
     ((0, -1, 0), [(0, 0, 1), (0, 0, 0), (1, 0, 0), (1, 0, 1)], (1, 0, 0)),
@@ -210,7 +215,16 @@ def build_end():
     return blocks
 
 
-WORLDS = {"overworld": build_world, "crimson": lambda: build_nether("crimson"), "warped": lambda: build_nether("warped"),
+def build_panes():
+    blocks = build_world()
+    for x, name in [(35, "nether_portal"), (36, "nether_portal"), (38, "blue_stained_glass"), (39, "blue_stained_glass"), (41, "ice"), (42, "ice")]:
+        for y in range(8, 12):
+            blocks.pop((x, y, 52), None)
+            blocks[x, y, 52] = name
+    return blocks
+
+
+WORLDS = {"overworld": build_world, "panes": build_panes, "crimson": lambda: build_nether("crimson"), "warped": lambda: build_nether("warped"),
           "end": build_end, **test_worlds.WORLDS}
 
 
@@ -241,14 +255,14 @@ def build_mesh(blocks):
         return blocks.get(p) not in SEE_THROUGH
 
     def quad(target, corners, normal, tangent, tile, cell, ao, tint, group):
-        u0, v0 = (tile % 8) / 8, (tile // 8) / 8
+        u0, v0 = (tile % 8) / 8, (tile // 8) / 16
         out = tuple(a + b for a, b in zip(cell, normal)) if normal != (0, 0, 0) else cell
         light = (max(block_light.get(out, 0), block_light.get(cell, 0)) * 16, sky_light.get(out, 0) * 16)
         middle = [c + 0.5 for c in cell]
         rows = []
         for corner, uv, shade in zip(corners, UV, ao):
-            rows.append([*corner, *tint, shade, u0 + uv[0] / 8 * 0.998 + 0.0002, v0 + uv[1] / 8 * 0.998 + 0.0002, *light,
-                         *normal, group, 0, 0, u0 + 0.0625, v0 + 0.0625, *[(m - c) * 64 for m, c in zip(middle, corner)],
+            rows.append([*corner, *tint, shade, u0 + uv[0] / 8 * 0.998 + 0.0002, v0 + uv[1] / 16 * 0.998 + 0.0002, *light,
+                         *normal, group, 0, 0, u0 + 0.0625, v0 + 0.03125, *[(m - c) * 64 for m, c in zip(middle, corner)],
                          *tangent, 1])
         order = (0, 1, 2, 0, 2, 3) if ao[0] + ao[2] >= ao[1] + ao[3] else (1, 2, 3, 1, 3, 0)
         target.extend(rows[i] for i in order)
@@ -265,7 +279,7 @@ def build_mesh(blocks):
             continue
         for normal, corners, tangent in FACES:
             other = blocks.get(tuple(a + b for a, b in zip(cell, normal)))
-            if other not in SEE_THROUGH or (other == name and name == "water_still"):
+            if other not in SEE_THROUGH or (other == name and name in {"water_still", *CLEAR}):
                 continue
             if name == "water_still" and normal != (0, 1, 0):
                 continue
@@ -293,12 +307,12 @@ def build_mesh(blocks):
                 shades.append(1 - 0.2 * (3 if a and b else a + b + c))
                 drop = 0.12 if name == "water_still" else 0
                 placed.append((cell[0] + corner[0], cell[1] + corner[1] - drop, cell[2] + corner[2]))
-            quad(water if name == "water_still" else solid, placed, normal, tangent, TILES.index(tile), cell, shades, tint, group)
+            quad(water if name in {"water_still", *CLEAR} else solid, placed, normal, tangent, TILES.index(tile), cell, shades, tint, group)
     return np.array(solid, "f4"), np.array(water, "f4")
 
 
 def build_atlas(jar):
-    atlas = Image.new("RGBA", (128, 128))
+    atlas = Image.new("RGBA", (128, 256))
     with zipfile.ZipFile(jar) as archive:
         for i, name in enumerate(TILES):
             tile = Image.open(io.BytesIO(archive.read(f"assets/minecraft/textures/block/{name}.png"))).convert("RGBA")
