@@ -124,10 +124,12 @@ void main() {
         colour *= mix(vec3(0.16, 0.19, 0.21), vec3(1.0), shade);
 #endif
 #ifdef COLORED_GLOW
-        // Surface colour: brightness was stored, hue is read from the picture.
-        float pale = texture(colortex2, vUV).a / 0.45;
-        vec3 hue = colour / max(luminance(colour), 0.0001);
-        colour += glow * mix(vec3(1.0), min(hue, vec3(2.5)), 0.5) * mix(0.16, pale > 0.0 ? pale : 0.25, 0.6);
+        if (glow.r + glow.g + glow.b > 0.0) {
+            // Surface colour: brightness was stored, hue is read from the picture.
+            float pale = texture(colortex2, vUV).a / 0.45;
+            vec3 hue = colour / max(luminance(colour), 0.0001);
+            colour += glow * mix(vec3(1.0), min(hue, vec3(2.5)), 0.5) * mix(0.16, pale > 0.0 ? pale : 0.25, 0.6);
+        }
 #endif
     }
     colour = colour * cloud.a + cloud.rgb;
