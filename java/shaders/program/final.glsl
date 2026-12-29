@@ -31,23 +31,11 @@ uniform ivec2 eyeBrightnessSmooth;
 #include "/lib/tonemap.glsl"
 #ifdef BLOOM
 uniform sampler2D colortex3;
-#include "/lib/bloom.glsl"
 
+// Blurred light, added up in the corner of the buffer by composite5.
 vec3 glow() {
     vec2 pixel = 2.0 / vec2(viewWidth, viewHeight);
-    vec3 sum = vec3(0.0);
-    float total = 0.0;
-    float weight = 1.0;
-    for (int i = 1; i <= BLOOM_LEVELS; i++) {
-        float scale = bloomScale(i);
-        vec2 corner = bloomCorner(i);
-        // The copies are blurred already, so one smooth lookup each is enough.
-        vec2 at = clamp(vUV * scale, pixel * 0.6, vec2(scale) - pixel * 0.6);
-        sum += textureLod(colortex3, corner + at, 0.0).rgb * weight;
-        total += weight;
-        weight *= 0.86;
-    }
-    return sum / total;
+    return textureLod(colortex3, clamp(vUV * 0.5, pixel * 0.6, 0.5 - pixel * 0.6), 0.0).rgb;
 }
 #endif
 

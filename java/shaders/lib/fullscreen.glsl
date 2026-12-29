@@ -34,6 +34,11 @@ void main() {
     sendEnvironment();
 #endif
     gl_Position = projectionMatrix * modelViewMatrix * vec4(vaPosition, 1.0);
+#ifdef FL_AREA
+    // A pass that fills only a corner of its buffer does not touch the rest.
+    vUV *= FL_AREA;
+    gl_Position.xy = (gl_Position.xy + 1.0) * FL_AREA - 1.0;
+#endif
 #ifdef FL_SEND_HEAT
     vHeat = lavaInView();
 #endif

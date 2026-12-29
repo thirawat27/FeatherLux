@@ -1,4 +1,5 @@
-// FeatherLux - glow blur. FL_BLOOM_FIRST shrinks and blurs sideways, the second pass blurs up and down.
+// FeatherLux - glow blur. FL_BLOOM_FIRST shrinks and blurs sideways, the second pass blurs up and down
+// and adds the copies up.
 
 #include "/lib/settings.glsl"
 #include "/lib/compat.glsl"
@@ -6,6 +7,12 @@
 #include "/lib/common.glsl"
 
 #ifdef FL_VERTEX
+// Both passes only fill a corner of the buffer: the lower half, then a quarter.
+#ifdef FL_BLOOM_FIRST
+#define FL_AREA vec2(1.0, 0.5)
+#else
+#define FL_AREA vec2(0.5)
+#endif
 #include "/lib/fullscreen.glsl"
 #endif
 
@@ -31,36 +38,43 @@ uniform float viewHeight;
 
 #include "/lib/bloom.glsl"
 
-void main() {
-    outColor0 = vec4(0.0, 0.0, 0.0, 1.0);
-    int level = bloomLevelAt(vUV);
-    if (level > BLOOM_LEVELS) return;
-    float scale = bloomScale(level);
-    vec2 corner = bloomCorner(level);
-    vec2 uv = (vUV - corner) / scale;
-    if (uv.y > 1.0) return;
+// Nine places in a row, read as five smooth lookups between two of them each.
+const float SPOT[5] = float[5](-3.272892, -1.396517, 0.0, 1.396517, 3.272892);
+const float SHARE[5] = float[5](0.083691, 0.309044, 0.214530, 0.309044, 0.083691);
 
+void main() {
     vec2 pixel = 2.0 / vec2(viewWidth, viewHeight);
     vec3 sum = vec3(0.0);
-    float total = 0.0;
-    // Nine places in a row, read as five smooth lookups between two of them each.
-    const float SPOT[5] = float[5](-3.272892, -1.396517, 0.0, 1.396517, 3.272892);
-    const float SHARE[5] = float[5](0.083691, 0.309044, 0.214530, 0.309044, 0.083691);
-    for (int i = 0; i < 5; i++) {
-        float weight = SHARE[i];
 #ifdef FL_BLOOM_FIRST
+    int level = bloomLevelAt(vUV);
+    float scale = bloomScale(level);
+    vec2 uv = (vUV - bloomCorner(level)) / scale;
+    if (level > BLOOM_LEVELS || uv.y > 1.0) { outColor0 = vec4(0.0); return; }
+    for (int i = 0; i < 5; i++) {
         vec2 at = uv + vec2(SPOT[i] * pixel.x / scale, 0.0);
         vec3 c = pictureAt(clamp(at, vec2(0.0), vec2(1.0)), float(level) + 1.0).rgb;
-        c = min(c, vec3(40.0));
-#else
-        vec2 at = vUV + vec2(0.0, SPOT[i] * pixel.y);
-        at.y = clamp(at.y, pixel.y * 0.5, scale - pixel.y * 0.5);
-        vec3 c = textureLod(colortex3, at, 0.0).rgb;
-#endif
-        sum += c * weight;
-        total += weight;
+        sum += min(c, vec3(40.0)) * SHARE[i];
     }
-    outColor0 = vec4(sum / total, 1.0);
+#else
+    // All copies meet here in the space of the largest one, so the last pass reads the glow only once.
+    vec2 uv = vUV * 2.0;
+    float total = 0.0;
+    float share = 1.0;
+    float scale = 0.5;
+    for (int level = 1; level <= BLOOM_LEVELS; level++) {
+        vec2 at = clamp(uv * scale, pixel * 0.6, vec2(scale) - pixel * 0.6);
+        float corner = 1.0 - 2.0 * scale;
+        for (int i = 0; i < 5; i++) {
+            float y = clamp(at.y + SPOT[i] * pixel.y, pixel.y * 0.5, scale - pixel.y * 0.5);
+            sum += textureLod(colortex3, vec2(corner + at.x, y), 0.0).rgb * SHARE[i] * share;
+        }
+        total += share;
+        share *= 0.86;
+        scale *= 0.5;
+    }
+    sum /= total;
+#endif
+    outColor0 = vec4(sum, 1.0);
 }
 
 #endif
