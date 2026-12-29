@@ -16,14 +16,14 @@ PACKS = {NAME: "HIGH", "FeatherLux-Java-Lite.zip": "LOW"}  # file: profile it st
 EXTRA = {ROOT / "LICENSE": "LICENSE.txt", ROOT / "docs/assets/shader.png": "pack.png"}
 
 
-def profiles():
-    text = (ROOT / "java/shaders/shaders.properties").read_text(encoding="utf-8")
+def profiles(shaders=ROOT / "java/shaders"):
+    text = (shaders / "shaders.properties").read_text(encoding="utf-8")
     return {name: words.split() for name, words in re.findall(r"(?m)^profile\.(\w+)=(.+)$", text)}
 
 
-def settings_with(words):
+def settings_with(words, source=ROOT / "java" / SETTINGS):
     """Text of settings.glsl with other defaults. words are written as in a profile: NAME, !NAME or NAME=value."""
-    text = (ROOT / "java" / SETTINGS).read_text(encoding="utf-8")
+    text = source.read_text(encoding="utf-8")
     for word in words:
         name, _, value = word.lstrip("!").partition("=")
         if value:
