@@ -28,6 +28,7 @@ These pictures come from the pack's own shaders in a small test scene. They are 
 | Needs | Minecraft 1.21 or later with OptiFine or Iris |
 | Sky | Sun, moon, clouds, aurora over icy land, rainbow after rain, black hole in the End |
 | Air | Haze, light shafts and valley mist that differ by day and land; hot air above lava |
+| Nether | Slow lava with dark crust and glowing seams; sparks, spores, souls and ash by biome |
 | Water | Waves, reflections, refraction, light patterns |
 | Weather | Blocky drops, rings, puddles, lightning; storms bring heavier, slanting rain |
 | Materials | Glowing ores, optional PBR from resource packs |
@@ -35,7 +36,7 @@ These pictures come from the pack's own shaders in a small test scene. They are 
 | Seasons | Leaves change colour every eight days, or stay in the season you choose |
 | Life | Butterflies and drifting seeds by day, fireflies and glowing waves on mild nights, gusts that run over the grass |
 | Rare nights | Showers of shooting stars, a big amber moon |
-| Settings | 61 options, five profiles from Potato to Ultra |
+| Settings | 63 options, five profiles from Potato to Ultra |
 
 ## Install
 

@@ -2,6 +2,14 @@
 
 Before a release, rename "Unreleased" to its number, for example `## 1.0.0`. The text below it becomes the release notes.
 
+## Unreleased
+
+- Works on AMD graphics under Windows: their driver refused a function name used since 1.0.0, so the pack did not load properly there.
+- Faster in every profile, most of all in Potato and Low: terrain, sky, glow, rain and the shadow map all do less work for the same picture.
+- Lava rolls slowly, with dark crust and glowing seams.
+- The Nether is alive: sparks, crimson and warped spores, lost souls and drifting ash, each in its own biome.
+- Flat clouds are sharper.
+
 ## 1.0.1
 
 - Living air: misty mornings, fair days and burning evenings take turns; deserts, jungles, snow and the hour after rain have air of their own.
