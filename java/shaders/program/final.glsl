@@ -90,14 +90,14 @@ void main() {
 #endif
     if (isEyeInWater == 0) at += hotAir(vUV, viewWidth / viewHeight, vHeat);
 #endif
-    vec3 colour = picture(at).rgb;
+    vec3 colour = pictureAt(at, 0.0).rgb;
 
 #ifdef SHARPEN
     vec2 pixel = 1.0 / vec2(viewWidth, viewHeight);
-    vec3 n = picture(at + vec2(0.0, pixel.y)).rgb;
-    vec3 s = picture(at - vec2(0.0, pixel.y)).rgb;
-    vec3 e = picture(at + vec2(pixel.x, 0.0)).rgb;
-    vec3 w = picture(at - vec2(pixel.x, 0.0)).rgb;
+    vec3 n = pictureAt(at + vec2(0.0, pixel.y), 0.0).rgb;
+    vec3 s = pictureAt(at - vec2(0.0, pixel.y), 0.0).rgb;
+    vec3 e = pictureAt(at + vec2(pixel.x, 0.0), 0.0).rgb;
+    vec3 w = pictureAt(at - vec2(pixel.x, 0.0), 0.0).rgb;
     // Stay inside the range of the neighbours, so no bright outlines appear.
     vec3 low = min(colour, min(min(n, s), min(e, w)));
     vec3 high = max(colour, max(max(n, s), max(e, w)));
