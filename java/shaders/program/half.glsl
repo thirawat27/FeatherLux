@@ -87,6 +87,8 @@ vec3 nearbyGlow(vec3 view, vec3 normal, float noise) {
         vec3 there = viewFromScreen(uv, textureLod(depthtex0, uv, 0.0).r);
         vec3 path = there - view;
         float far2 = dot(path, path);
+        // Too far away or behind the surface: no light from there, so its facing need not be read.
+        if (far2 > REACH * REACH || dot(normal, path) < -0.05 * sqrt(far2)) continue;
         vec3 l = path / sqrt(far2 + 0.0001);
         vec3 source = mat3(gbufferModelView) * unpackNormal(textureLod(colortex1, uv, 0.0).rg);
         float leaves = 0.25 + 0.75 * saturate(-dot(source, l));
