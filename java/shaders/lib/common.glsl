@@ -11,9 +11,10 @@ vec3 saturate(vec3 x) { return clamp(x, vec3(0.0), vec3(1.0)); }
 
 float luminance(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
+// A cubic that stays within one step of 255 of the exact curve and needs no pow().
 vec3 toLinear(vec3 c) {
     c = max(c, vec3(0.0));
-    return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+    return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
 }
 
 vec3 toDisplay(vec3 c) {
