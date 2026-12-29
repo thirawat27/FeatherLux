@@ -79,6 +79,7 @@ void main() {
 #else
     amount = texture(gtexture, vUV).a * (vSnow == 0 ? 0.45 : 1.0);
 #endif
+    if (amount <= 0.0) discard; // most of a sheet is empty, and blending it costs more than looking
     outColor0 = vec4(0.0, 0.0, 0.0, amount * vFade);
 }
 
