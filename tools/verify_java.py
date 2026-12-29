@@ -102,6 +102,11 @@ for path in list(SHADERS.glob("lib/*")) + list(SHADERS.glob("program/*")):
     for target in re.findall(r'#include "(.+)"', path.read_text(encoding="utf-8")):
         check((SHADERS / target.lstrip("/")).exists(), f"{path.name} includes missing {target}")
 
+# AMD drivers refuse a function with the name of one that GLSL has built in, here the old noise functions.
+for path in list(SHADERS.glob("lib/*")) + list(SHADERS.glob("program/*")):
+    clash = re.search(r"(?m)^\s*\w+ (noise[1-4])\(", path.read_text(encoding="utf-8"))
+    check(not clash, f"{path.name} defines {clash and clash[1]}, a name GLSL has already")
+
 # Naming the second shadow map makes OptiFine keep and copy it, so only lib/shadow.glsl may, inside its #ifdef.
 for path in list(SHADERS.glob("lib/*")) + list(SHADERS.glob("program/*")):
     text = path.read_text(encoding="utf-8")
