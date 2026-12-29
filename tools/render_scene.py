@@ -343,7 +343,7 @@ class Simulator:
         self.rain.filter = moderngl.NEAREST, moderngl.NEAREST
         self.white = gl.texture((1, 1), 4, bytes([255] * 4))
         # The formats and sizes the pack asks for.
-        code = (self.shaders / "deferred.fsh").read_text(encoding="utf-8")
+        code = "\n".join(p.read_text(encoding="utf-8") for p in sorted(self.shaders.glob("deferred*.fsh")))
         kinds = {int(i): FORMATS[k] for i, k in re.findall(r"const int colortex(\d)Format = (\w+);", code)}
         properties = self.shaders / "shaders.properties"
         if not properties.exists():
