@@ -1,4 +1,4 @@
-// FeatherLux - molten rock: dark, cooled plates drift on a bright, slow current and tear open along glowing seams.
+// FeatherLux - lava: warmer and cooler patches drift slowly through the game's own texture, in its big pixels.
 // Requires common, settings, noise, wind, blocks.
 #ifndef FL_LAVA
 #define FL_LAVA
@@ -15,34 +15,29 @@ float lavaSwell(vec2 world) {
 }
 
 #else
-// Colour of rock at a heat of 0..1, from crust over red and orange to yellow.
+// Colour of lava at a heat of 0..1, from deep red over orange to yellow, as in the game's own texture.
 vec3 lavaColour(float heat) {
-    vec3 c = mix(vec3(0.030, 0.012, 0.010), vec3(0.42, 0.030, 0.004), smoothstep(0.08, 0.38, heat));
-    c = mix(c, vec3(1.0, 0.200, 0.012), smoothstep(0.32, 0.66, heat));
-    return mix(c, vec3(1.0, 0.430, 0.050), smoothstep(0.66, 1.0, heat));
+    vec3 c = mix(vec3(0.30, 0.030, 0.004), vec3(0.74, 0.115, 0.008), smoothstep(0.10, 0.40, heat));
+    c = mix(c, vec3(1.0, 0.260, 0.016), smoothstep(0.40, 0.68, heat));
+    return mix(c, vec3(1.0, 0.480, 0.070), smoothstep(0.72, 1.0, heat));
 }
 
 // normal = side of the block, detail = brightness of the texture.
 void moltenRock(inout Surface s, vec3 world, vec3 normal, float detail) {
     bool top = abs(normal.y) > 0.5;
-    vec2 p = top ? world.xz : vec2(world.x + world.z, world.y * 0.45);
+    // Everything is worked out once per pixel of a block, and in a few steps of heat, so lava looks made of the
+    // same squares as the land around it.
+    vec2 p = (floor((top ? world.xz : vec2(world.x + world.z, world.y)) * 16.0) + 0.5) / 16.0;
+    if (!top) p.y *= 0.45;
     float fall = top ? 0.0 : 1.0;
-    // The current bends everything that floats on it.
-    vec2 bend = vec2(softNoise(p / 41.0 + vec2(lavaDrift(9.0), 0.0)), softNoise(p.yx / 37.0 + vec2(0.37, lavaDrift(7.0)))) - 0.5;
-    vec2 q = p + bend * 9.0;
-    float plates = softNoise(q / 29.0 + vec2(lavaDrift(11.0), lavaDrift(6.0 + 61.0 * fall)));
-    float cracks = softNoise(q.yx / 13.0 + vec2(lavaDrift(5.0 + 137.0 * fall), 0.21));
-    // Seams run where two patterns meet; between them the crust closes.
-    float seam = 1.0 - smoothstep(0.0, 0.17, abs(plates - cracks));
-    float open = smoothstep(0.48, 0.80, plates);
-    float heat = max(seam * 0.92, open) * 0.80 + 0.12 + (detail - 0.5) * 0.22;
-    if (!top) heat = heat * 0.75 + 0.22;
-    heat = saturate(heat + 0.06 * sin(frameTimeCounter * 0.799361 + plates * 20.0));
+    // Wide patches of warmer and cooler lava drift past each other; the texture draws the rest.
+    float wide = softNoise(p / 29.0 + vec2(lavaDrift(11.0), lavaDrift(6.0 + 61.0 * fall)));
+    float small = softNoise(p.yx / 11.0 + vec2(lavaDrift(5.0 + 137.0 * fall), 0.21));
+    float heat = 0.40 + (wide - 0.5) * 0.55 + (small - 0.5) * 0.35 + (detail - 0.45) * 0.80;
+    heat = (floor(saturate(heat) * 8.0) + 0.5) / 8.0;
 
     s.albedo = lavaColour(heat);
-    s.emission = (0.30 + 3.3 * heat * heat) * EMISSIVE_STRENGTH;
-    s.smoothness = 0.28; // a sheen of the sky; from 0.30 on the water pass would search for a mirror image
-    if (top) s.normal = normalize(vec3(bend.x * 0.30 + (cracks - 0.5) * 0.16, 1.0, bend.y * 0.30 + (plates - 0.5) * 0.16));
+    s.emission = (0.60 + 1.9 * heat * heat) * EMISSIVE_STRENGTH;
 }
 #endif
 

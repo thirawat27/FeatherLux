@@ -28,7 +28,7 @@ These pictures come from the pack's own shaders in a small test scene. They are 
 | Needs | Minecraft 1.21 or later with OptiFine or Iris |
 | Sky | Sun, moon, clouds, aurora over icy land, rainbow after rain, black hole in the End |
 | Air | Haze, light shafts and valley mist that differ by day and land; hot air above lava |
-| Nether | Slow lava with dark crust and glowing seams; sparks, spores, souls and ash by biome |
+| Nether | Slow lava with drifting warm and cool patches; sparks, spores, souls and ash by biome |
 | Water | Waves, reflections, refraction, light patterns |
 | Weather | Blocky drops, rings, puddles, lightning; storms bring heavier, slanting rain |
 | Materials | Glowing ores, optional PBR from resource packs |
