@@ -111,6 +111,9 @@ const int BUTTERFLY = 3;
 #ifdef FL_VERTEX
 uniform float flFireflies; // 1 in mild, dry weather, defined in shaders.properties
 
+const float FIREFLY_SHARE = 0.06; // of all tufts; more of them turn a meadow into a cloud of dots
+const float DAY_SHARE = 0.16;
+
 // A few tufts of grass give up one of their four faces. By night it flies about as a small light, by day
 // it is a butterfly or a seed that drifts with the wind. scene = corner of the face, toCentre = way to the middle of the
 // block. uv becomes -1..1 across it. Returns one of the marks above, or 0 when the face stays.
@@ -123,11 +126,15 @@ int meadowLife(inout vec3 scene, vec3 toCentre, inout vec2 uv, vec2 middle, floa
     vec2 left = sign(toCentre.xz) * side.x;
     if (left.x < 0.0 || left.y < 0.0) return 0;
     vec3 start = scene + toCentre;
+    // From a hill or in flight, all meadows of the land would sparkle at once: only near ones do.
+    if (night) glow *= smoothstep(72.0, 36.0, length(start));
+    if (glow < 0.01) return 0;
     vec3 block = mod(floor(start + cameraPosition), 512.0);
     vec2 key = block.xz + block.y * vec2(3.0, 7.0) + 71.0;
     float own = stormHash(key);
-    if (own > 0.16) return 0;
-    own /= 0.16;
+    float share = night ? FIREFLY_SHARE : DAY_SHARE;
+    if (own > share) return 0;
+    own /= share;
     float other = stormHash(key + 19.0);
 
     vec3 at;
