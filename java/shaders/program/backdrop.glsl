@@ -40,6 +40,7 @@ void main() {
     bool sky = flIsSky(depth);
     float own = linearDepth(depth);
 
+#ifdef FL_HALF_PASS
     // Blend the four nearest half-size pixels that belong to the same surface.
     vec2 size = floor(vec2(viewWidth, viewHeight) * 0.5);
     vec2 spot = vUV * size - 0.5;
@@ -55,10 +56,6 @@ void main() {
     vec3 glow = vec3(0.0);
     float shade = 0.0;
     float total = 0.0;
-#if !defined SSAO && !defined COLORED_GLOW
-    // Land below the clouds takes nothing from the half-size pass.
-    if (!sky && !cloudy) { outColor0 = vec4(colour, 1.0); return; }
-#endif
     for (int i = 0; i < 4; i++) {
         vec2 corner = vec2(float(i - (i / 2) * 2), float(i / 2));
         ivec2 at = clamp(ivec2(base + corner), ivec2(0), ivec2(size) - 1);
@@ -77,6 +74,24 @@ void main() {
     cloud = cloudy ? cloud / total : vec4(0.0, 0.0, 0.0, 1.0);
     shade /= total;
     glow /= total;
+#else
+    // Flat clouds are so cheap that they are drawn right here, at full size.
+    vec4 cloud = vec4(0.0, 0.0, 0.0, 1.0);
+#if defined FL_OVERWORLD && (CLOUDS == 1 || defined LIGHTNING)
+    vec3 far3 = sceneFromView(viewFromScreen(vUV, depth));
+    float dist = length(far3);
+    vec3 way = far3 / dist;
+    if (sky || cameraPosition.y + max(far3.y, 0.0) > CLOUD_BASE) {
+#if CLOUDS == 1
+        cloud = flatClouds(way, sky ? 1.0e6 : dist, sentEnvironment());
+#endif
+#ifdef LIGHTNING
+        vec3 strike = farStrike();
+        if (strike.x > 0.0) cloud.rgb += cloudFlash(way, strike) * (1.0 - cloud.a);
+#endif
+    }
+#endif
+#endif
 
     if (sky) {
         vec3 dir = normalize(sceneFromView(viewFromScreen(vUV, 1.0)));

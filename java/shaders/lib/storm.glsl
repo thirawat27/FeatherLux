@@ -53,6 +53,11 @@ float strikeGlow(vec3 dir, vec3 strike) {
     return strike.x * (0.05 + 0.75 * exp(-turn * turn * 7.0 - rise * rise * 9.0));
 }
 
+// The same with the pattern of the clouds in it. Requires noise.
+vec3 cloudFlash(vec3 dir, vec3 strike) {
+    return STORM_FLASH * strikeGlow(dir, strike) * (0.45 + 1.1 * softNoise(dir.xz / max(dir.y, 0.08) * 0.09));
+}
+
 // Jagged path: straight pieces between random points, at three sizes.
 float zigzag(float x, float seed) {
     float sum = 0.0;

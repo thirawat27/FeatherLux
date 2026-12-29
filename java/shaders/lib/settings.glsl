@@ -156,6 +156,11 @@ const bool shadowHardwareFiltering = true;
 #define FL_SURFACE_DATA
 #endif
 
+// Thick clouds, aurora, corner shade and coloured glow are worked out at half size first.
+#if defined SSAO || defined COLORED_GLOW || defined AURORA || CLOUDS >= 2
+#define FL_HALF_PASS
+#endif
+
 // The black hole casts the shadows of the End. The Nether has a roof and no light in the sky,
 // so a shadow map would only show darkness; lava and lamps shape it instead.
 #ifndef FL_NETHER

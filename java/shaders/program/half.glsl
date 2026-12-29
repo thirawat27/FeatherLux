@@ -133,7 +133,7 @@ void main() {
     if (open) cloud.rgb += aurora(dir, noise, env) * cloud.a;
 #ifdef LIGHTNING
     vec3 strike = farStrike();
-    if (strike.x > 0.0) cloud.rgb += STORM_FLASH * strikeGlow(dir, strike) * (1.0 - cloud.a) * (0.45 + 1.1 * softNoise(dir.xz / max(dir.y, 0.08) * 0.09));
+    if (strike.x > 0.0) cloud.rgb += cloudFlash(dir, strike) * (1.0 - cloud.a);
 #endif
 #endif
     outColor0 = cloud;
