@@ -48,6 +48,41 @@ vec3 waterNormal(vec2 p, float dist, float blur) {
 #endif
 }
 
+// What the water pass must know about a surface: sky light in 6 bits and the distance from the eye in 10 bits.
+// The distance tells whether something was drawn in front of the water afterwards.
+float packWater(float skyLight, float dist) {
+    float far10 = clamp(floor(log2(max(dist, 0.05) / 0.05) * 64.0 + 0.5), 2.0, 1021.0);
+    return (floor(skyLight * 63.0 + 0.5) * 1024.0 + far10) / 65535.0;
+}
+
+// x = sky light, y = distance.
+vec2 unpackWater(float stored) {
+    float whole = floor(stored * 65535.0 + 0.5);
+    float sky = floor(whole / 1024.0);
+    return vec2(sky / 63.0, 0.05 * exp2((whole - sky * 1024.0) / 64.0));
+}
+
+// Is water the nearest thing here? Glass, ice and portals in front of it wipe out the normal, which leaves the mark
+// at 1 because blending cannot lower it. Particles and the like only show by their distance.
+bool waterInFront(vec4 surface, float dist) {
+    return surface.a > 0.5 && surface.r + surface.g > 0.001 && dist > unpackWater(surface.b).y * 0.96;
+}
+
+// Plain water, blended over the ground when it is drawn, so that it does not vanish behind glass.
+// Where water is the nearest thing, the water pass takes it off again and paints the real one.
+const float WATER_VEIL = 0.72;
+
+// Both programs must come to exactly the same colour: only pass what is the same for the whole picture.
+vec3 waterVeil(float skyLight, vec3 direct, vec3 ambient, vec3 horizon) {
+    float open = skyLight * skyLight;
+    vec3 body = mix(WATER_SHORE, WATER_DEEP, 0.35) * vec3(0.4, 1.0, 1.0) * ((luminance(ambient) * 0.85 + luminance(direct) * 0.30) * open + 0.012);
+    return body + horizon * 0.10 * open;
+}
+
+vec3 withoutVeil(vec3 colour, float skyLight, vec3 direct, vec3 ambient, vec3 horizon) {
+    return max(colour - waterVeil(skyLight, direct, ambient, horizon) * WATER_VEIL, vec3(0.0)) / (1.0 - WATER_VEIL);
+}
+
 // Bright net of light on the ground under water, average close to 1.
 float caustics(vec3 world, vec3 lightDir) {
     vec2 p = world.xz - lightDir.xz / max(lightDir.y, 0.25) * world.y;

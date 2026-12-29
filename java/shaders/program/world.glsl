@@ -59,6 +59,9 @@ flat out int vBlock;
 flat out vec3 vLightDir;
 flat out vec3 vSunDir;
 out vec3 vDirect; // with the shadow of the clouds, so it changes across a face
+#ifdef FL_WATER
+flat out vec3 vOpenDirect; // without it
+#endif
 flat out vec3 vAmbient;
 flat out vec3 vZenith;
 flat out vec3 vHorizon;
@@ -136,6 +139,9 @@ void main() {
     vLightDir = env.lightDir;
     vSunDir = env.sunDir;
     vDirect = env.direct * cloudShadow(scene, env.lightDir);
+#ifdef FL_WATER
+    vOpenDirect = env.direct;
+#endif
     vAmbient = env.ambient;
     vZenith = env.zenith;
     vHorizon = env.horizon;
@@ -177,6 +183,9 @@ flat in int vBlock;
 flat in vec3 vLightDir;
 flat in vec3 vSunDir;
 in vec3 vDirect;
+#ifdef FL_WATER
+flat in vec3 vOpenDirect;
+#endif
 flat in vec3 vAmbient;
 flat in vec3 vZenith;
 flat in vec3 vHorizon;
@@ -313,8 +322,9 @@ void main() {
 #endif
             wave *= sign(normal.y);
         }
-        outColor0 = vec4(0.0);
-        outColor1 = vec4(packNormal(wave), vLight.y, 1.0);
+        float stored = packWater(vLight.y, dist);
+        outColor0 = vec4(waterVeil(unpackWater(stored).x, vOpenDirect, vAmbient, vHorizon), WATER_VEIL);
+        outColor1 = vec4(packNormal(wave), stored, 1.0);
         return;
     }
 #endif
@@ -348,7 +358,7 @@ void main() {
     vec3 lit = shadeSurface(s, env, vScene, vLight, normal) + splash;
     outColor0 = vec4(lit, colour.a);
 #ifdef FL_WATER
-    outColor1 = vec4(0.0);
+    outColor1 = vec4(0.0, 0.0, 0.0, 1.0); // no normal: water behind this is not the nearest thing any more
 #elif defined FL_SURFACE_DATA
     outColor1 = vec4(packNormal(s.normal), gloss, 1.0);
 #ifdef FL_TERRAIN

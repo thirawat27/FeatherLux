@@ -96,14 +96,16 @@ void main() {
     float depth = texture(depthtex0, vUV).r;
     float noise = movingNoise(gl_FragCoord.xy);
 
-    if (surface.a > 0.5) {
+    bool water = surface.a > 0.5 && waterInFront(surface, length(viewFromScreen(vUV, depth)));
+
+    if (water) {
         Environment env = sentEnvironment();
         vec3 view = viewFromScreen(vUV, depth);
         vec3 scene = sceneFromView(view);
         float dist = length(scene);
         vec3 dir = scene / dist;
         vec3 normal = unpackNormal(surface.rg);
-        float skyLight = surface.b;
+        float skyLight = unpackWater(surface.b).x;
         float open = skyLight * skyLight;
         bool above = isEyeInWater != 1;
 
@@ -111,16 +113,21 @@ void main() {
         float floorDepth = texture(depthtex1, vUV).r;
 #ifdef REFRACTION
         vec3 sideways = mat3(gbufferModelView) * vec3(normal.x, 0.0, normal.z);
-        float water = max(linearDepth(floorDepth) - linearDepth(depth), 0.0);
-        vec2 bent = vUV + sideways.xy * 0.34 * saturate(water * 0.4) / (1.0 + dist * 0.10);
+        float thick = max(linearDepth(floorDepth) - linearDepth(depth), 0.0);
+        vec2 bent = vUV + sideways.xy * 0.34 * saturate(thick * 0.4) / (1.0 + dist * 0.10);
+        // Whole pixels only: a mix of two neighbours says nothing about either.
+        vec2 size = vec2(viewWidth, viewHeight);
+        bent = (floor(clamp(bent, 0.0, 0.9999) * size) + 0.5) / size;
         float bentDepth = textureLod(depthtex1, bent, 0.0).r;
         // Never pull in things that stand in front of the water.
-        if (bentDepth > depth && textureLod(colortex2, bent, 0.0).a > 0.5) {
+        vec4 there = textureLod(colortex2, bent, 0.0);
+        if (bentDepth > depth && waterInFront(there, length(viewFromScreen(bent, textureLod(depthtex0, bent, 0.0).r)))) {
             uv = bent;
             floorDepth = bentDepth;
+            surface = there;
         }
 #endif
-        vec3 below = textureLod(colortex0, uv, 0.0).rgb;
+        vec3 below = withoutVeil(textureLod(colortex0, uv, 0.0).rgb, unpackWater(surface.b).x, env.direct, env.ambient, env.horizon);
         vec3 ground = sceneFromView(viewFromScreen(uv, floorDepth));
         float path = flIsSky(floorDepth) ? 60.0 : length(ground - scene);
         float shadeAbove = cloudShadow(scene, env.lightDir);
@@ -205,7 +212,7 @@ void main() {
     }
 #endif
 #ifdef PUDDLES
-    else if (!flIsSky(depth) && depth > 0.56) {
+    else if (!flIsSky(depth) && depth > 0.56 && depth == texture(depthtex1, vUV).r) { // nothing clear in front
         vec4 solid = texture(colortex1, vUV);
         if (solid.b > 0.30 && solid.a > 0.5) {
             Environment env = sentEnvironment();
@@ -225,7 +232,7 @@ void main() {
     }
 #endif
     // Behind stained glass the air belongs to the view beyond the pane.
-    if (surface.a < 0.5) depth = textureLod(depthtex1, vUV, 0.0).r;
+    if (!water) depth = textureLod(depthtex1, vUV, 0.0).r;
     colour = throughAir(colour, depth);
     // One broken pixel would spread through the glow and stay in the history of the next pass.
     if (any(isnan(colour)) || any(isinf(colour))) colour = vec3(0.0);
